@@ -1,5 +1,7 @@
-import React, { useState } from 'react';
-import { ArrowDownToLine, Moon, Sun, History, Settings, Menu, X, User, Star } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import {
+  ArrowDownToLine, Moon, Sun, History, Settings, Menu, X, Star, BookOpen, HelpCircle, Newspaper, Workflow,
+} from 'lucide-react';
 import { PWAInstallButton } from './PWAInstallButton.tsx';
 import { TOOLS } from './ToolTabs.tsx';
 import type { AppTab } from '../types/index.ts';
@@ -14,226 +16,262 @@ interface NavbarProps {
   onChangeTab: (tab: AppTab) => void;
 }
 
-export const Navbar: React.FC<NavbarProps> = ({
-  darkMode,
-  onToggleDarkMode,
-  onOpenHistory,
-  onOpenSettings,
-  onScrollToHero,
-  activeTab,
-  onChangeTab,
+export const SIDEBAR_WIDTH_CLASS = 'lg:pl-64';
+
+const Brand: React.FC<{ onClick: () => void }> = ({ onClick }) => (
+  <a
+    href="/"
+    onClick={(e) => {
+      e.preventDefault();
+      onClick();
+    }}
+    className="flex items-center gap-2.5 group rounded-lg min-h-[44px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black dark:focus-visible:ring-white"
+  >
+    <div className="w-9 h-9 rounded-xl bg-black dark:bg-white flex items-center justify-center text-white dark:text-black shadow-sm transition-transform duration-200 group-hover:scale-105 group-hover:rotate-3">
+      <ArrowDownToLine className="w-4 h-4" />
+    </div>
+    <div className="leading-tight">
+      <span className="block text-lg font-extrabold tracking-tight text-neutral-900 dark:text-white">DropGit</span>
+      <span className="block text-[10px] font-semibold uppercase tracking-wider text-neutral-500 dark:text-neutral-400">
+        GitHub toolkit
+      </span>
+    </div>
+  </a>
+);
+
+const sectionLabel = 'px-3 mb-1.5 text-[10px] font-bold uppercase tracking-[0.12em] text-neutral-400 dark:text-neutral-500';
+const itemBase =
+  'w-full flex items-center gap-3 px-3 min-h-[42px] rounded-xl text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black dark:focus-visible:ring-white';
+const itemIdle = 'text-neutral-600 dark:text-neutral-300 hover:bg-black/5 dark:hover:bg-white/10 hover:text-neutral-950 dark:hover:text-white';
+
+interface PanelProps extends NavbarProps {
+  onNavigate?: () => void; // called after any navigation (closes the mobile drawer)
+}
+
+const SidebarPanel: React.FC<PanelProps> = ({
+  darkMode, onToggleDarkMode, onOpenHistory, onOpenSettings, onScrollToHero, activeTab, onChangeTab, onNavigate,
 }) => {
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const done = () => onNavigate?.();
+
+  const goSection = (id: string) => {
+    onChangeTab('downloader');
+    done();
+    window.setTimeout(() => {
+      document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' });
+    }, 120);
+  };
 
   return (
-    <header className="sticky top-0 z-40 w-full transition-colors duration-200 glass-panel border-b border-black/5 dark:border-white/10">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4 md:gap-8">
-        {/* Zone 1: Brand Wordmark */}
-        <a
-          href="#"
-          onClick={(e) => {
-            e.preventDefault();
+    <div className="h-full flex flex-col">
+      <div className="px-4 pt-5 pb-4">
+        <Brand
+          onClick={() => {
             onChangeTab('downloader');
             onScrollToHero();
-            setMobileMenuOpen(false);
+            done();
           }}
-          className="flex items-center gap-2.5 whitespace-nowrap shrink-0 group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black dark:focus-visible:ring-white rounded-md min-h-[44px]"
-        >
-          <div className="w-8 h-8 rounded-lg bg-black dark:bg-white flex items-center justify-center text-white dark:text-black font-extrabold shadow-sm transition-transform duration-200 group-hover:scale-105 group-hover:rotate-3">
-            <ArrowDownToLine className="w-4 h-4" />
-          </div>
-          <span className="text-lg font-bold tracking-tight text-neutral-900 dark:text-white">
-            DropGit
-          </span>
-        </a>
+        />
+      </div>
 
-        {/* Zone 2: Navigation & Feature Tabs (Desktop) */}
-        <div className="hidden md:flex items-center gap-6">
-          {/* Segmented Control for Tools */}
-          <div className="flex items-center p-1 bg-black/5 dark:bg-white/5 rounded-xl border border-black/5 dark:border-white/5">
-            {TOOLS.map(({ id, short, label, Icon }) => (
-              <button
-                key={id}
-                type="button"
-                title={label}
-                aria-label={label}
-                onClick={() => {
-                  onChangeTab(id);
-                  onScrollToHero();
-                }}
-                className={`inline-flex items-center gap-2 px-2.5 lg:px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
-                  activeTab === id
-                    ? 'bg-white text-neutral-900 dark:bg-neutral-800 dark:text-white shadow-sm'
-                    : 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-950 dark:hover:text-white'
-                }`}
-              >
-                <Icon className="w-3.5 h-3.5" />
-                <span className="hidden lg:inline">{short}</span>
-              </button>
-            ))}
-          </div>
-
-          <nav className="hidden xl:flex items-center gap-5 text-sm font-medium text-neutral-600 dark:text-neutral-300">
-            <a
-              href="#how-it-works"
-              className="hover:text-black dark:hover:text-white transition-colors whitespace-nowrap shrink-0 text-xs"
-            >
-              How It Works
-            </a>
-            <a
-              href="#faq"
-              className="hover:text-black dark:hover:text-white transition-colors whitespace-nowrap shrink-0 text-xs"
-            >
-              FAQ
-            </a>
-            <a
-              href="/blog"
-              className="hover:text-black dark:hover:text-white transition-colors whitespace-nowrap shrink-0 text-xs"
-            >
-              Blog
-            </a>
-          </nav>
+      <nav aria-label="Primary" className="flex-1 overflow-y-auto px-3 pb-4 space-y-6">
+        <div>
+          <p className={sectionLabel}>Tools</p>
+          <ul className="space-y-1">
+            {TOOLS.map(({ id, label, Icon, isNew }) => {
+              const active = activeTab === id;
+              return (
+                <li key={id}>
+                  <button
+                    type="button"
+                    aria-current={active ? 'page' : undefined}
+                    onClick={() => {
+                      onChangeTab(id);
+                      done();
+                    }}
+                    className={`${itemBase} ${
+                      active
+                        ? 'bg-neutral-900 text-white dark:bg-white dark:text-neutral-900 shadow-sm'
+                        : itemIdle
+                    }`}
+                  >
+                    <Icon className="w-4 h-4 shrink-0" />
+                    <span className="truncate">{label}</span>
+                    {isNew && !active && (
+                      <span className="ml-auto px-1.5 py-0.5 text-[9px] uppercase font-extrabold bg-emerald-500 text-white rounded-md">
+                        New
+                      </span>
+                    )}
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
         </div>
 
-        {/* Zone 3: Actions (PWA install, Theme, History, Settings, CTA) */}
-        <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
-          {/* PWA Install Button */}
-          <PWAInstallButton variant="nav" />
+        <div>
+          <p className={sectionLabel}>Explore</p>
+          <ul className="space-y-1">
+            <li>
+              <button type="button" onClick={() => goSection('how-it-works')} className={`${itemBase} ${itemIdle}`}>
+                <Workflow className="w-4 h-4 shrink-0" />
+                <span>How it works</span>
+              </button>
+            </li>
+            <li>
+              <button type="button" onClick={() => goSection('faq')} className={`${itemBase} ${itemIdle}`}>
+                <HelpCircle className="w-4 h-4 shrink-0" />
+                <span>FAQ</span>
+              </button>
+            </li>
+            <li>
+              <a href="/blog" className={`${itemBase} ${itemIdle}`}>
+                <Newspaper className="w-4 h-4 shrink-0" />
+                <span>Blog</span>
+              </a>
+            </li>
+            <li>
+              <a href="/about" className={`${itemBase} ${itemIdle}`}>
+                <BookOpen className="w-4 h-4 shrink-0" />
+                <span>About</span>
+              </a>
+            </li>
+          </ul>
+        </div>
 
-          {/* Desktop utility icons */}
-          <button
-            onClick={onOpenHistory}
-            title="Download History"
-            aria-label="View download history"
-            className="hidden sm:inline-flex p-2.5 min-h-[44px] min-w-[44px] items-center justify-center text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white rounded-lg hover:bg-black/5 dark:hover:bg-white/5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black dark:focus-visible:ring-white"
-          >
-            <History className="w-4 h-4" />
-          </button>
+        <div>
+          <p className={sectionLabel}>Workspace</p>
+          <ul className="space-y-1">
+            <li>
+              <button
+                type="button"
+                onClick={() => {
+                  onOpenHistory();
+                  done();
+                }}
+                className={`${itemBase} ${itemIdle}`}
+              >
+                <History className="w-4 h-4 shrink-0" />
+                <span>Download history</span>
+              </button>
+            </li>
+            <li>
+              <button
+                type="button"
+                onClick={() => {
+                  onOpenSettings();
+                  done();
+                }}
+                className={`${itemBase} ${itemIdle}`}
+              >
+                <Settings className="w-4 h-4 shrink-0" />
+                <span>Settings</span>
+              </button>
+            </li>
+          </ul>
+        </div>
+      </nav>
 
-          <button
-            onClick={onOpenSettings}
-            title="Settings"
-            aria-label="Open settings"
-            className="hidden sm:inline-flex p-2.5 min-h-[44px] min-w-[44px] items-center justify-center text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white rounded-lg hover:bg-black/5 dark:hover:bg-white/5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black dark:focus-visible:ring-white"
-          >
-            <Settings className="w-4 h-4" />
-          </button>
-
-          {/* Star DropGit Repo Link */}
+      <div className="px-3 py-4 border-t border-black/5 dark:border-white/10 space-y-2">
+        <PWAInstallButton variant="nav" />
+        <div className="flex items-center gap-2">
           <a
             href="https://github.com/Philemon12421/DropGit"
             target="_blank"
             rel="noopener noreferrer"
-            title="Star DropGit on GitHub"
-            aria-label="Star DropGit repository on GitHub"
-            className="hidden lg:inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[36px] text-xs font-semibold rounded-lg border border-black/10 dark:border-white/10 hover:border-black/20 dark:hover:border-white/20 text-neutral-800 dark:text-neutral-200 hover:bg-black/5 dark:hover:bg-white/5 transition-all shadow-xs"
+            className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 min-h-[40px] text-xs font-semibold rounded-xl border border-black/10 dark:border-white/10 text-neutral-800 dark:text-neutral-200 hover:bg-black/5 dark:hover:bg-white/10 transition-colors"
           >
             <Star className="w-3.5 h-3.5 text-amber-500 fill-amber-500" />
-            <span>Star</span>
+            <span>Star on GitHub</span>
           </a>
-
           <button
+            type="button"
             onClick={onToggleDarkMode}
             title={darkMode ? 'Switch to light mode' : 'Switch to dark mode'}
             aria-label="Toggle dark mode"
-            className="p-2.5 min-h-[44px] min-w-[44px] inline-flex items-center justify-center text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white rounded-lg hover:bg-black/5 dark:hover:bg-white/5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black dark:focus-visible:ring-white"
+            className="min-h-[40px] min-w-[40px] inline-flex items-center justify-center rounded-xl border border-black/10 dark:border-white/10 text-neutral-700 dark:text-neutral-300 hover:bg-black/5 dark:hover:bg-white/10 transition-colors"
           >
-            {darkMode ? <Sun className="w-4 h-4 transition-transform rotate-0 hover:rotate-45" /> : <Moon className="w-4 h-4 transition-transform rotate-0 hover:-rotate-12" />}
-          </button>
-
-          <button
-            onClick={onScrollToHero}
-            className="hidden md:inline-flex items-center justify-center px-4 py-2 min-h-[40px] text-xs font-semibold text-white dark:text-black bg-neutral-900 dark:bg-white hover:bg-neutral-800 dark:hover:bg-neutral-100 rounded-lg transition-all shadow-sm hover:shadow active:scale-95 whitespace-nowrap shrink-0"
-          >
-            Download ZIP
-          </button>
-
-          {/* Mobile hamburger menu button */}
-          <button
-            type="button"
-            onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            aria-label={mobileMenuOpen ? 'Close menu' : 'Open menu'}
-            className="md:hidden p-2.5 min-h-[44px] min-w-[44px] inline-flex items-center justify-center text-neutral-700 dark:text-neutral-300 hover:text-black dark:hover:text-white rounded-lg transition-colors"
-          >
-            {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+            {darkMode ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
           </button>
         </div>
       </div>
+    </div>
+  );
+};
 
-      {/* Mobile Navigation Dropdown */}
-      {mobileMenuOpen && (
-        <div className="md:hidden glass-dropdown border-t border-black/5 dark:border-white/10 px-4 pt-3 pb-6 space-y-3 animate-in fade-in slide-in-from-top-2 duration-200">
-          <div className="grid grid-cols-2 gap-2 p-1 bg-black/5 dark:bg-white/5 rounded-xl">
-            {TOOLS.map(({ id, label, Icon }, i) => (
-              <button
-                key={id}
-                type="button"
-                onClick={() => {
-                  onChangeTab(id);
-                  setMobileMenuOpen(false);
-                }}
-                className={`flex items-center justify-center gap-2 py-2.5 min-h-[44px] text-xs font-semibold rounded-lg transition-all ${
-                  i === TOOLS.length - 1 && TOOLS.length % 2 === 1 ? 'col-span-2' : ''
-                } ${
-                  activeTab === id
-                    ? 'bg-white text-neutral-900 dark:bg-neutral-800 dark:text-white shadow-sm'
-                    : 'text-neutral-600 dark:text-neutral-400'
-                }`}
-              >
-                <Icon className="w-3.5 h-3.5" />
-                <span>{label}</span>
-              </button>
-            ))}
-          </div>
+export const Navbar: React.FC<NavbarProps> = (props) => {
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const { darkMode, onToggleDarkMode, onChangeTab, onScrollToHero } = props;
 
-          <nav className="flex flex-col space-y-2 text-sm font-medium text-neutral-700 dark:text-neutral-200">
-            <a
-              href="#how-it-works"
-              onClick={() => setMobileMenuOpen(false)}
-              className="px-3 py-2.5 rounded-lg hover:bg-black/5 dark:hover:bg-white/5 transition-colors"
-            >
-              How It Works
-            </a>
-            <a
-              href="#faq"
-              onClick={() => setMobileMenuOpen(false)}
-              className="px-3 py-2.5 rounded-lg hover:bg-black/5 dark:hover:bg-white/5 transition-colors"
-            >
-              FAQ
-            </a>
-            <a
-              href="/blog"
-              className="px-3 py-2.5 rounded-lg hover:bg-black/5 dark:hover:bg-white/5 transition-colors"
-            >
-              Blog
-            </a>
-          </nav>
+  useEffect(() => {
+    if (!drawerOpen) return;
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setDrawerOpen(false);
+    window.addEventListener('keydown', onKey);
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      document.body.style.overflow = prev;
+    };
+  }, [drawerOpen]);
 
-          <div className="pt-3 border-t border-black/5 dark:border-white/10 flex items-center justify-between gap-3">
+  return (
+    <>
+      {/* Desktop sidebar */}
+      <aside
+        className="hidden lg:block fixed inset-y-0 left-0 z-40 w-64 glass-panel border-r border-black/5 dark:border-white/10"
+        aria-label="Sidebar"
+      >
+        <SidebarPanel {...props} />
+      </aside>
+
+      {/* Mobile / tablet top bar */}
+      <header className="lg:hidden sticky top-0 z-40 w-full glass-panel border-b border-black/5 dark:border-white/10">
+        <div className="h-14 px-4 flex items-center justify-between gap-3">
+          <Brand
+            onClick={() => {
+              onChangeTab('downloader');
+              onScrollToHero();
+            }}
+          />
+          <div className="flex items-center gap-1">
             <button
-              onClick={() => {
-                onOpenHistory();
-                setMobileMenuOpen(false);
-              }}
-              className="flex-1 inline-flex items-center justify-center gap-2 py-2.5 text-xs font-medium bg-black/5 dark:bg-white/5 rounded-lg text-neutral-800 dark:text-neutral-200"
+              type="button"
+              onClick={onToggleDarkMode}
+              aria-label="Toggle dark mode"
+              className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-lg text-neutral-600 dark:text-neutral-300 hover:bg-black/5 dark:hover:bg-white/10"
             >
-              <History className="w-4 h-4" />
-              <span>History</span>
+              {darkMode ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
             </button>
-
             <button
-              onClick={() => {
-                onOpenSettings();
-                setMobileMenuOpen(false);
-              }}
-              className="flex-1 inline-flex items-center justify-center gap-2 py-2.5 text-xs font-medium bg-black/5 dark:bg-white/5 rounded-lg text-neutral-800 dark:text-neutral-200"
+              type="button"
+              onClick={() => setDrawerOpen(true)}
+              aria-label="Open menu"
+              aria-expanded={drawerOpen}
+              className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-lg text-neutral-700 dark:text-neutral-200 hover:bg-black/5 dark:hover:bg-white/10"
             >
-              <Settings className="w-4 h-4" />
-              <span>Settings</span>
+              <Menu className="w-5 h-5" />
             </button>
           </div>
         </div>
+      </header>
+
+      {/* Mobile drawer */}
+      {drawerOpen && (
+        <div className="lg:hidden fixed inset-0 z-50" role="dialog" aria-modal="true" aria-label="Menu">
+          <div className="absolute inset-0 bg-black/55 backdrop-blur-sm animate-in fade-in duration-150" onClick={() => setDrawerOpen(false)} />
+          <div className="absolute inset-y-0 left-0 w-[82%] max-w-xs bg-white dark:bg-[#0d0f14] shadow-2xl animate-in slide-in-from-left duration-200">
+            <button
+              type="button"
+              onClick={() => setDrawerOpen(false)}
+              aria-label="Close menu"
+              className="absolute right-2 top-3 min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-lg text-neutral-600 dark:text-neutral-300 hover:bg-black/5 dark:hover:bg-white/10"
+            >
+              <X className="w-5 h-5" />
+            </button>
+            <SidebarPanel {...props} onNavigate={() => setDrawerOpen(false)} />
+          </div>
+        </div>
       )}
-    </header>
+    </>
   );
 };
