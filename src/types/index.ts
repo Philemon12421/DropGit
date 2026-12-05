@@ -276,6 +276,8 @@ export interface LinkPreviewData {
   status: number;
   embeddable: boolean;
   embedBlockedReason?: string;
+  /** Where the data came from: our API, a public metadata API, or just the URL itself. */
+  source?: 'server' | 'microlink' | 'basic';
 }
 
 export interface LinkPreviewResponse {
