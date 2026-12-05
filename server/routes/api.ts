@@ -5,6 +5,10 @@ import { parseGitHubUrl, analyzeGitHubRepo } from '../services/github.ts';
 import { parseGitLabUrl, analyzeGitLabRepo } from '../services/gitlab.ts';
 import { analyzeDirectFile } from '../services/directUrl.ts';
 import { createZipFromFiles, type FileToZip } from '../services/archiver.ts';
+import { findNearbyUsers } from '../../src/services/nearbyUsers.ts';
+import { fetchRecapRawData } from '../../src/services/recapData.ts';
+import { getLeaderboard, listCountries } from '../services/leaderboard.ts';
+import { buildLinkPreview } from '../services/linkPreview.ts';
 
 export const apiRouter = Router();
 
@@ -417,3 +421,102 @@ apiRouter.get('/user-profile', async (req: Request, res: Response) => {
   }
 });
 
+
+const USERNAME_RE = /^[a-z0-9](?:[a-z0-9]|-(?=[a-z0-9])){0,38}$/i;
+
+function githubHeaders(): Record<string, string> {
+  const headers: Record<string, string> = {
+    'User-Agent': 'DropGit-Universal-Downloader',
+    Accept: 'application/vnd.github.v3+json',
+  };
+  if (process.env.GITHUB_TOKEN) headers['Authorization'] = `Bearer ${process.env.GITHUB_TOKEN}`;
+  return headers;
+}
+
+// 20 accounts with the usernames closest to the one being inspected
+apiRouter.get('/nearby-users', async (req: Request, res: Response) => {
+  try {
+    const username = String(req.query.username || '').trim().replace(/^@/, '');
+    if (!USERNAME_RE.test(username)) {
+      res.status(400).json({ success: false, error: 'A valid GitHub username is required' });
+      return;
+    }
+    const limit = Math.min(30, Math.max(1, parseInt(String(req.query.limit || '20'), 10) || 20));
+    const users = await findNearbyUsers(username, limit, fetch, githubHeaders());
+    res.setHeader('Cache-Control', 'public, s-maxage=3600, stale-while-revalidate=86400');
+    res.json({ success: true, username, users });
+  } catch (err: any) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+// Raw data for the DropGit Year Recap (stats are computed in the browser)
+apiRouter.get('/recap-data', async (req: Request, res: Response) => {
+  try {
+    const username = String(req.query.username || '').trim().replace(/^@/, '');
+    const thisYear = new Date().getUTCFullYear();
+    const year = parseInt(String(req.query.year || thisYear), 10);
+    if (!USERNAME_RE.test(username)) {
+      res.status(400).json({ success: false, error: 'A valid GitHub username is required' });
+      return;
+    }
+    if (!Number.isInteger(year) || year < 2008 || year > thisYear) {
+      res.status(400).json({ success: false, error: `Year must be between 2008 and ${thisYear}` });
+      return;
+    }
+    const data = await fetchRecapRawData(username, year, {
+      token: process.env.GITHUB_TOKEN,
+      serverSide: true,
+    });
+    if (data.success) res.setHeader('Cache-Control', 'public, s-maxage=900, stale-while-revalidate=3600');
+    res.json(data);
+  } catch (err: any) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+// Top-50 committers per country (scope = ISO code) or worldwide (scope = world)
+apiRouter.get('/leaderboard', async (req: Request, res: Response) => {
+  try {
+    const scope = String(req.query.scope || 'GH');
+    if (!/^[A-Za-z]{2,5}$/.test(scope)) {
+      res.status(400).json({ success: false, code: 'BAD_REQUEST', error: 'Invalid scope' });
+      return;
+    }
+    const data = await getLeaderboard(scope, { token: process.env.GITHUB_TOKEN });
+    if (data.success) {
+      res.setHeader('Cache-Control', 'public, s-maxage=21600, stale-while-revalidate=86400');
+      res.json(data);
+      return;
+    }
+    res.status(data.code === 'NO_TOKEN' ? 503 : data.code === 'BAD_REQUEST' ? 400 : 502).json(data);
+  } catch (err: any) {
+    res.status(500).json({ success: false, code: 'UPSTREAM', error: err.message });
+  }
+});
+
+apiRouter.get('/leaderboard/countries', (_req: Request, res: Response) => {
+  res.setHeader('Cache-Control', 'public, max-age=86400');
+  res.json({ success: true, countries: listCountries() });
+});
+
+// Metadata + embeddability for the clean link preview
+apiRouter.get('/link-preview', async (req: Request, res: Response) => {
+  try {
+    let raw = String(req.query.url || '').trim();
+    if (!raw) {
+      res.status(400).json({ success: false, error: 'URL is required' });
+      return;
+    }
+    if (!/^https?:\/\//i.test(raw)) raw = `https://${raw}`;
+    const result = await buildLinkPreview(raw);
+    if (!result.ok) {
+      res.status(result.status || 400).json({ success: false, error: result.error });
+      return;
+    }
+    res.setHeader('Cache-Control', 'public, s-maxage=600, stale-while-revalidate=3600');
+    res.json({ success: true, data: result.data });
+  } catch (err: any) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
