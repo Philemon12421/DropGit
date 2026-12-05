@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { ExternalLink, Globe, Loader2, Monitor, Smartphone, Tablet, XCircle, Lock, RefreshCw } from 'lucide-react';
 import { fetchLinkPreview } from '../../services/linkPreview.ts';
+import { LinkPreviewSkeleton } from '../Skeletons.tsx';
 import type { LinkPreviewData } from '../../types/index.ts';
 
 type Device = 'desktop' | 'tablet' | 'mobile';
@@ -49,14 +50,7 @@ export const LinkPreviewPanel: React.FC<LinkPreviewPanelProps> = ({ url, cardOnl
     return () => ro.disconnect();
   }, [data, device]);
 
-  if (loading) {
-    return (
-      <div className="p-10 rounded-2xl glass-panel text-center">
-        <Loader2 className="w-7 h-7 animate-spin mx-auto text-neutral-900 dark:text-white mb-3" />
-        <p className="text-sm font-medium text-neutral-600 dark:text-neutral-400">Fetching preview…</p>
-      </div>
-    );
-  }
+  if (loading) return <LinkPreviewSkeleton />;
 
   if (error || !data) {
     return (
@@ -124,6 +118,14 @@ export const LinkPreviewPanel: React.FC<LinkPreviewPanelProps> = ({ url, cardOnl
           </div>
         </div>
       </article>
+
+      {data.source && data.source !== 'server' && (
+        <p className="text-xs text-neutral-500 dark:text-neutral-400 -mt-2">
+          {data.source === 'microlink'
+            ? 'Preview details came from a public metadata service (the DropGit API was unreachable).'
+            : 'Limited preview: details could not be loaded, but the live view below still works.'}
+        </p>
+      )}
 
       {/* Live preview */}
       {!cardOnly && (
