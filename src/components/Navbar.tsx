@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import { ArrowDownToLine, Moon, Sun, History, Settings, Menu, X, User, Star } from 'lucide-react';
 import { PWAInstallButton } from './PWAInstallButton.tsx';
+import { TOOLS } from './ToolTabs.tsx';
+import type { AppTab } from '../types/index.ts';
 
 interface NavbarProps {
   darkMode: boolean;
@@ -8,8 +10,8 @@ interface NavbarProps {
   onOpenHistory: () => void;
   onOpenSettings: () => void;
   onScrollToHero: () => void;
-  activeTab: 'downloader' | 'user-checker';
-  onChangeTab: (tab: 'downloader' | 'user-checker') => void;
+  activeTab: AppTab;
+  onChangeTab: (tab: AppTab) => void;
 }
 
 export const Navbar: React.FC<NavbarProps> = ({
@@ -49,40 +51,29 @@ export const Navbar: React.FC<NavbarProps> = ({
         <div className="hidden md:flex items-center gap-6">
           {/* Segmented Control for Tools */}
           <div className="flex items-center p-1 bg-black/5 dark:bg-white/5 rounded-xl border border-black/5 dark:border-white/5">
-            <button
-              type="button"
-              onClick={() => {
-                onChangeTab('downloader');
-                onScrollToHero();
-              }}
-              className={`inline-flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all ${
-                activeTab === 'downloader'
-                  ? 'bg-white text-neutral-900 dark:bg-neutral-800 dark:text-white shadow-sm'
-                  : 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-950 dark:hover:text-white'
-              }`}
-            >
-              <ArrowDownToLine className="w-3.5 h-3.5" />
-              <span>Downloader</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => {
-                onChangeTab('user-checker');
-                onScrollToHero();
-              }}
-              className={`inline-flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all ${
-                activeTab === 'user-checker'
-                  ? 'bg-white text-neutral-900 dark:bg-neutral-800 dark:text-white shadow-sm'
-                  : 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-950 dark:hover:text-white'
-              }`}
-            >
-              <User className="w-3.5 h-3.5" />
-              <span>Username Checker</span>
-            </button>
+            {TOOLS.map(({ id, short, label, Icon }) => (
+              <button
+                key={id}
+                type="button"
+                title={label}
+                aria-label={label}
+                onClick={() => {
+                  onChangeTab(id);
+                  onScrollToHero();
+                }}
+                className={`inline-flex items-center gap-2 px-2.5 lg:px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+                  activeTab === id
+                    ? 'bg-white text-neutral-900 dark:bg-neutral-800 dark:text-white shadow-sm'
+                    : 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-950 dark:hover:text-white'
+                }`}
+              >
+                <Icon className="w-3.5 h-3.5" />
+                <span className="hidden lg:inline">{short}</span>
+              </button>
+            ))}
           </div>
 
-          <nav className="flex items-center gap-5 text-sm font-medium text-neutral-600 dark:text-neutral-300">
+          <nav className="hidden xl:flex items-center gap-5 text-sm font-medium text-neutral-600 dark:text-neutral-300">
             <a
               href="#how-it-works"
               className="hover:text-black dark:hover:text-white transition-colors whitespace-nowrap shrink-0 text-xs"
@@ -173,37 +164,26 @@ export const Navbar: React.FC<NavbarProps> = ({
       {mobileMenuOpen && (
         <div className="md:hidden glass-dropdown border-t border-black/5 dark:border-white/10 px-4 pt-3 pb-6 space-y-3 animate-in fade-in slide-in-from-top-2 duration-200">
           <div className="grid grid-cols-2 gap-2 p-1 bg-black/5 dark:bg-white/5 rounded-xl">
-            <button
-              type="button"
-              onClick={() => {
-                onChangeTab('downloader');
-                setMobileMenuOpen(false);
-              }}
-              className={`flex items-center justify-center gap-2 py-2 text-xs font-semibold rounded-lg transition-all ${
-                activeTab === 'downloader'
-                  ? 'bg-white text-neutral-900 dark:bg-neutral-800 dark:text-white shadow-sm'
-                  : 'text-neutral-600 dark:text-neutral-400'
-              }`}
-            >
-              <ArrowDownToLine className="w-3.5 h-3.5" />
-              <span>Downloader</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => {
-                onChangeTab('user-checker');
-                setMobileMenuOpen(false);
-              }}
-              className={`flex items-center justify-center gap-2 py-2 text-xs font-semibold rounded-lg transition-all ${
-                activeTab === 'user-checker'
-                  ? 'bg-white text-neutral-900 dark:bg-neutral-800 dark:text-white shadow-sm'
-                  : 'text-neutral-600 dark:text-neutral-400'
-              }`}
-            >
-              <User className="w-3.5 h-3.5" />
-              <span>Username Checker</span>
-            </button>
+            {TOOLS.map(({ id, label, Icon }, i) => (
+              <button
+                key={id}
+                type="button"
+                onClick={() => {
+                  onChangeTab(id);
+                  setMobileMenuOpen(false);
+                }}
+                className={`flex items-center justify-center gap-2 py-2.5 min-h-[44px] text-xs font-semibold rounded-lg transition-all ${
+                  i === TOOLS.length - 1 && TOOLS.length % 2 === 1 ? 'col-span-2' : ''
+                } ${
+                  activeTab === id
+                    ? 'bg-white text-neutral-900 dark:bg-neutral-800 dark:text-white shadow-sm'
+                    : 'text-neutral-600 dark:text-neutral-400'
+                }`}
+              >
+                <Icon className="w-3.5 h-3.5" />
+                <span>{label}</span>
+              </button>
+            ))}
           </div>
 
           <nav className="flex flex-col space-y-2 text-sm font-medium text-neutral-700 dark:text-neutral-200">
