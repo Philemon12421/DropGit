@@ -101,3 +101,66 @@
 ::-webkit-scrollbar-thumb:hover {
   background: rgba(150, 150, 150, 0.45);
 }
+
+/* ───────── Recap / skeleton animations ───────── */
+@keyframes recapFade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes recapPop {
+  0% { opacity: 0; transform: scale(0.82) translateY(14px); }
+  60% { opacity: 1; transform: scale(1.04) translateY(0); }
+  100% { opacity: 1; transform: scale(1) translateY(0); }
+}
+@keyframes recapBounce {
+  0%, 100% { transform: translateY(0) rotate(-4deg); }
+  50% { transform: translateY(-8px) rotate(6deg); }
+}
+@keyframes recapInNext { from { opacity: 0; transform: translateX(36px) scale(0.97); } to { opacity: 1; transform: none; } }
+@keyframes recapInPrev { from { opacity: 0; transform: translateX(-36px) scale(0.97); } to { opacity: 1; transform: none; } }
+@keyframes recapPill {
+  0% { opacity: 0; transform: translate(-50%, -14px) scale(0.85); }
+  12% { opacity: 1; transform: translate(-50%, 0) scale(1.05); }
+  20% { transform: translate(-50%, 0) scale(1); }
+  88% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, -10px) scale(0.95); }
+}
+@keyframes recapShine { to { background-position: 200% center; } }
+@keyframes shimmer { 100% { transform: translateX(100%); } }
+
+.recap-fade { animation: recapFade 0.25s ease-out both; }
+.recap-pop { animation: recapPop 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.2) both; }
+.recap-bounce { animation: recapBounce 1.6s ease-in-out infinite; }
+.recap-in-next { animation: recapInNext 0.38s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.recap-in-prev { animation: recapInPrev 0.38s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.recap-pill { animation: recapPill 3.2s ease-in-out both; }
+.recap-title {
+  background: linear-gradient(90deg, currentColor 0%, #34d399 30%, #38bdf8 55%, currentColor 80%);
+  background-size: 200% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: recapShine 6s linear infinite;
+}
+
+/* Skeleton blocks with a moving highlight */
+.skeleton {
+  position: relative;
+  overflow: hidden;
+  background: rgba(0, 0, 0, 0.07);
+  border-radius: 0.75rem;
+}
+.dark .skeleton { background: rgba(255, 255, 255, 0.08); }
+.skeleton::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.45), transparent);
+  animation: shimmer 1.4s infinite;
+}
+.dark .skeleton::after { background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.08), transparent); }
+
+@media (prefers-reduced-motion: reduce) {
+  .recap-pop, .recap-bounce, .recap-in-next, .recap-in-prev, .recap-pill, .recap-title, .skeleton::after, .recap-fade {
+    animation: none !important;
+  }
+  .recap-title { -webkit-text-fill-color: currentColor; background: none; }
+}
