@@ -31,19 +31,24 @@ import {
   Loader2,
   FileCode,
   Briefcase,
+  Eye,
 } from 'lucide-react';
 import {
   fetchGitHubUserProfile,
   isValidGitHubUsername,
   extractUsernameFromInput,
 } from '../../services/githubUser.ts';
-import type { GitHubAchievement, GitHubMatchedUser, GitHubUserProfile, GitHubUserRepo } from '../../types/index.ts';
+import type { AppTab, GitHubAchievement, GitHubUserProfile, GitHubUserRepo } from '../../types/index.ts';
+import { ToolTabs } from '../ToolTabs.tsx';
+import { NearbyUsers } from './NearbyUsers.tsx';
+import { LinkPreviewModal } from '../LinkPreview/LinkPreviewModal.tsx';
 
 interface UserCheckerProps {
   onSelectRepoForDownload: (repoUrl: string) => void;
   initialUsername?: string;
-  activeTab?: 'downloader' | 'user-checker';
-  onChangeTab?: (tab: 'downloader' | 'user-checker') => void;
+  activeTab?: AppTab;
+  onChangeTab?: (tab: AppTab) => void;
+  onOpenRecap?: (username: string) => void;
 }
 
 const PRESET_USERS = [
@@ -61,13 +66,14 @@ export const UserChecker: React.FC<UserCheckerProps> = ({
   initialUsername = '',
   activeTab = 'user-checker',
   onChangeTab,
+  onOpenRecap,
 }) => {
   const [searchInput, setSearchInput] = useState(initialUsername || 'philemon12421');
   const [activeUsername, setActiveUsername] = useState<string>('');
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [profile, setProfile] = useState<GitHubUserProfile | null>(null);
-  const [matchingUsers, setMatchingUsers] = useState<GitHubMatchedUser[]>([]);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [userExists, setUserExists] = useState<boolean | null>(null);
   const [copiedLink, setCopiedLink] = useState(false);
   const [copiedHandle, setCopiedHandle] = useState(false);
@@ -89,7 +95,6 @@ export const UserChecker: React.FC<UserCheckerProps> = ({
     try {
       const res = await fetchGitHubUserProfile(target);
       setIsLoading(false);
-      setMatchingUsers(res.matchingUsers || []);
 
       if (!res.success) {
         setError(res.error || 'Failed to inspect username.');
@@ -164,40 +169,7 @@ export const UserChecker: React.FC<UserCheckerProps> = ({
     <section className="relative pt-6 pb-20 md:pt-10 md:pb-28">
       <div className="max-w-5xl mx-auto px-4 sm:px-6">
         {/* Tool Mode Switcher Tabs */}
-        {onChangeTab && (
-          <div className="flex items-center justify-center mb-6">
-            <div className="inline-flex p-1 rounded-xl bg-neutral-100 dark:bg-neutral-900 border border-neutral-200/80 dark:border-neutral-800 shadow-sm">
-              <button
-                type="button"
-                onClick={() => onChangeTab('downloader')}
-                className={`flex items-center gap-2 px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all ${
-                  activeTab === 'downloader'
-                    ? 'bg-white dark:bg-neutral-800 text-neutral-950 dark:text-white shadow-sm'
-                    : 'text-neutral-500 hover:text-neutral-900 dark:hover:text-white'
-                }`}
-              >
-                <ArrowRight className="w-3.5 h-3.5 rotate-180" />
-                <span>Universal Downloader</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => onChangeTab('user-checker')}
-                className={`flex items-center gap-2 px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all ${
-                  activeTab === 'user-checker'
-                    ? 'bg-white dark:bg-neutral-800 text-neutral-950 dark:text-white shadow-sm'
-                    : 'text-neutral-500 hover:text-neutral-900 dark:hover:text-white'
-                }`}
-              >
-                <Users className="w-3.5 h-3.5 text-blue-500" />
-                <span>GitHub Username Checker</span>
-                <span className="px-1.5 py-0.2 text-[10px] font-bold rounded-full bg-blue-500/10 text-blue-600 dark:text-blue-400">
-                  New
-                </span>
-              </button>
-            </div>
-          </div>
-        )}
+        {onChangeTab && <ToolTabs activeTab={activeTab} onChangeTab={onChangeTab} />}
 
         {/* Company & Star Repo Banner */}
         <div className="flex items-center justify-center gap-3 mb-6 flex-wrap">
@@ -379,98 +351,19 @@ export const UserChecker: React.FC<UserCheckerProps> = ({
               </div>
             </div>
 
-            {/* If there are similar users found with this name */}
-            {matchingUsers.length > 0 && (
-              <div className="glass-panel rounded-2xl p-6 border border-black/10 dark:border-white/10 shadow-sm animate-in fade-in slide-in-from-bottom-2 duration-300">
-                <div className="flex items-center justify-between mb-4">
-                  <div className="flex items-center gap-2">
-                    <Users className="w-4 h-4 text-neutral-500" />
-                    <h4 className="text-sm font-bold text-neutral-900 dark:text-white">
-                      Matching Developers &amp; Accounts ({matchingUsers.length})
-                    </h4>
-                  </div>
-                  <span className="text-xs text-neutral-400">Select one to inspect</span>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
-                  {matchingUsers.map((mUser) => (
-                    <button
-                      key={mUser.id}
-                      type="button"
-                      onClick={() => {
-                        setSearchInput(mUser.login);
-                        handleSearch(mUser.login);
-                      }}
-                      className="flex items-center gap-3 p-2.5 rounded-xl bg-black/5 dark:bg-white/5 border border-black/5 dark:border-white/10 hover:border-black/20 dark:hover:border-white/20 transition-all text-left group hover:scale-[1.01]"
-                    >
-                      <img
-                        src={mUser.avatarUrl}
-                        alt={mUser.login}
-                        className="w-9 h-9 rounded-lg object-cover ring-1 ring-black/10 dark:ring-white/20 shrink-0"
-                      />
-                      <div className="min-w-0 flex-1">
-                        <span className="block text-xs font-bold text-neutral-900 dark:text-white truncate group-hover:underline">
-                          @{mUser.login}
-                        </span>
-                        <span className="text-[11px] text-neutral-500 capitalize">
-                          {mUser.type}
-                        </span>
-                      </div>
-                      <ArrowRight className="w-3.5 h-3.5 text-neutral-400 opacity-0 group-hover:opacity-100 transition-opacity shrink-0" />
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
+            <NearbyUsers
+              username={activeUsername}
+              onSelect={(login) => {
+                setSearchInput(login);
+                handleSearch(login);
+              }}
+            />
           </div>
         )}
 
         {/* User EXISTS - Full Rich Profile View */}
         {userExists === true && profile && !isLoading && (
           <div className="space-y-6 animate-in fade-in slide-in-from-bottom-3 duration-300">
-            {/* Other Matching Accounts (if any) */}
-            {matchingUsers.length > 0 && (
-              <div className="glass-panel rounded-2xl p-4 sm:p-5 border border-black/10 dark:border-white/10 shadow-sm">
-                <div className="flex items-center justify-between mb-3">
-                  <div className="flex items-center gap-2">
-                    <Users className="w-4 h-4 text-neutral-500" />
-                    <h4 className="text-xs sm:text-sm font-bold text-neutral-900 dark:text-white">
-                      Other Accounts Matching "{activeUsername}" ({matchingUsers.length})
-                    </h4>
-                  </div>
-                  <span className="text-[11px] text-neutral-400">Click to switch</span>
-                </div>
-
-                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-2.5">
-                  {matchingUsers.slice(0, 10).map((mUser) => (
-                    <button
-                      key={mUser.id}
-                      type="button"
-                      onClick={() => {
-                        setSearchInput(mUser.login);
-                        handleSearch(mUser.login);
-                      }}
-                      className="flex items-center gap-2 p-2 rounded-xl bg-black/5 dark:bg-white/5 border border-black/5 dark:border-white/10 hover:border-black/20 dark:hover:border-white/20 transition-all text-left group hover:scale-[1.01]"
-                    >
-                      <img
-                        src={mUser.avatarUrl}
-                        alt={mUser.login}
-                        className="w-7 h-7 rounded-lg object-cover ring-1 ring-black/10 dark:ring-white/20 shrink-0"
-                      />
-                      <div className="min-w-0 flex-1">
-                        <span className="block text-xs font-semibold text-neutral-900 dark:text-white truncate group-hover:underline">
-                          @{mUser.login}
-                        </span>
-                        <span className="text-[10px] text-neutral-400 capitalize">
-                          {mUser.type}
-                        </span>
-                      </div>
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
-
             {/* Top Identity Card */}
             <div className="rounded-2xl glass-panel p-6 sm:p-8 border border-black/10 dark:border-white/10 shadow-xl">
               <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-6 pb-6 border-b border-black/5 dark:border-white/10">
@@ -530,6 +423,18 @@ export const UserChecker: React.FC<UserCheckerProps> = ({
                     <ExternalLink className="w-3.5 h-3.5" />
                   </a>
 
+                  {onOpenRecap && (
+                    <button
+                      type="button"
+                      onClick={() => onOpenRecap(profile.login)}
+                      title="Create this user's year recap"
+                      className="inline-flex items-center justify-center gap-1.5 px-3 min-h-[42px] text-xs sm:text-sm font-semibold rounded-xl border border-neutral-300 dark:border-neutral-700 text-neutral-800 dark:text-neutral-200 hover:bg-black/5 dark:hover:bg-white/5 transition-colors whitespace-nowrap"
+                    >
+                      <Sparkles className="w-4 h-4 text-emerald-500" />
+                      <span>Year Recap</span>
+                    </button>
+                  )}
+
                   <button
                     onClick={handleCopyProfileLink}
                     title="Copy Profile Link"
@@ -574,6 +479,17 @@ export const UserChecker: React.FC<UserCheckerProps> = ({
                     <LinkIcon className="w-3.5 h-3.5 text-neutral-400" />
                     <span className="truncate max-w-[200px]">{profile.blog.replace(/^https?:\/\//, '')}</span>
                   </a>
+                )}
+
+                {profile.blog && (
+                  <button
+                    type="button"
+                    onClick={() => setPreviewUrl(profile.blog!.startsWith('http') ? profile.blog! : `https://${profile.blog}`)}
+                    className="inline-flex items-center gap-1 px-2 py-1 -my-1 rounded-md text-[11px] font-semibold text-neutral-700 dark:text-neutral-300 bg-black/5 dark:bg-white/10 hover:bg-black/10 dark:hover:bg-white/15 transition-colors"
+                  >
+                    <Eye className="w-3 h-3" />
+                    <span>Preview site</span>
+                  </button>
                 )}
 
                 {profile.twitterUsername && (
@@ -857,9 +773,21 @@ export const UserChecker: React.FC<UserCheckerProps> = ({
                 </div>
               </div>
             )}
+
+            {/* 20 nearby usernames */}
+            <NearbyUsers
+              username={profile.login}
+              onSelect={(login) => {
+                setSearchInput(login);
+                handleSearch(login);
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
+            />
           </div>
         )}
       </div>
+
+      <LinkPreviewModal url={previewUrl} onClose={() => setPreviewUrl(null)} />
     </section>
   );
 };
