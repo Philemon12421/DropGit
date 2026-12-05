@@ -150,3 +150,136 @@ export interface UserCheckResponse {
 }
 
 
+
+// ───────────────────────── App tabs ─────────────────────────
+export type AppTab = 'downloader' | 'user-checker' | 'recap' | 'leaderboards' | 'link-preview';
+
+// ───────────────────────── Nearby usernames ─────────────────────────
+export interface NearbyUser {
+  login: string;
+  id: number;
+  avatarUrl: string;
+  htmlUrl: string;
+  type: string;
+}
+
+// ───────────────────────── Year recap ─────────────────────────
+export interface RecapDay {
+  date: string; // YYYY-MM-DD
+  count: number;
+}
+
+export interface RecapRepo {
+  name: string;
+  htmlUrl: string;
+  description?: string;
+  stars: number;
+  forks: number;
+  language?: string;
+  createdAt: string;
+  pushedAt?: string;
+  isFork: boolean;
+}
+
+export interface RecapRawData {
+  success: boolean;
+  error?: string;
+  year: number;
+  profile?: {
+    login: string;
+    name: string;
+    avatarUrl: string;
+    htmlUrl: string;
+    bio?: string;
+    followers: number;
+    following: number;
+    publicRepos: number;
+    createdAt: string;
+  };
+  days: RecapDay[];
+  daysSource: 'github' | 'heatmap-api' | 'none';
+  repos: RecapRepo[];
+  prsOpened?: number;
+  prsMerged?: number;
+  commits?: number;
+}
+
+export interface RecapStats {
+  login: string;
+  name: string;
+  avatarUrl: string;
+  year: number;
+  total: number;
+  activeDays: number;
+  daysInRange: number;
+  activePercent: number;
+  longestStreak: { length: number; start?: string; end?: string };
+  currentStreak: number;
+  busiestDay?: { date: string; count: number };
+  monthly: number[]; // 12 entries
+  busiestMonth: number; // 0-11, -1 when no data
+  weekday: number[]; // Mon..Sun totals
+  busiestWeekday: number; // 0 = Mon … 6 = Sun
+  weekendShare: number; // 0..1
+  avgPerActiveDay: number;
+  languages: { language: string; count: number }[];
+  topRepos: RecapRepo[];
+  newRepos: number;
+  starsOnTopRepos: number;
+  prsOpened?: number;
+  prsMerged?: number;
+  commits?: number;
+  followers: number;
+  persona: { title: string; blurb: string };
+  levels: number[][]; // [week][weekday] 0..4 for heatmap (Mon-first)
+  hasPublicData: boolean;
+}
+
+// ───────────────────────── Leaderboards ─────────────────────────
+export interface LeaderboardEntry {
+  rank: number;
+  login: string;
+  name: string;
+  avatarUrl: string;
+  htmlUrl: string;
+  location?: string;
+  followers: number;
+  commits: number;
+  accountAgeYears: number;
+}
+
+export interface LeaderboardResponse {
+  success: boolean;
+  error?: string;
+  code?: 'NO_TOKEN' | 'UPSTREAM' | 'BAD_REQUEST';
+  scope?: string; // country code or 'world'
+  label?: string;
+  generatedAt?: string;
+  windows?: { half: { from: string; to: string }; year: { from: string; to: string } };
+  criteria?: { minFollowers: number; minAccountAgeYears: number };
+  poolSize?: number;
+  half?: LeaderboardEntry[];
+  year?: LeaderboardEntry[];
+}
+
+// ───────────────────────── Link preview ─────────────────────────
+export interface LinkPreviewData {
+  url: string;
+  finalUrl: string;
+  host: string;
+  title: string;
+  description?: string;
+  image?: string;
+  siteName?: string;
+  favicon?: string;
+  themeColor?: string;
+  status: number;
+  embeddable: boolean;
+  embedBlockedReason?: string;
+}
+
+export interface LinkPreviewResponse {
+  success: boolean;
+  error?: string;
+  data?: LinkPreviewData;
+}
