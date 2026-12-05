@@ -4,16 +4,40 @@
     <meta name="google-site-verification" content="cVgzUpsegsfcBHhNmfDdrchO8EMye09WLY4PKeQdH5Y" />
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>DropGit – Universal GitHub Folder &amp; Repo Downloader (ZIP)</title>
+    <title>DropGit – GitHub Downloader, Username Checker, Year Recap &amp; Top 50 Leaderboards</title>
     <meta
       name="description"
-      content="Download entire repositories, specific folders, and individual files from GitHub and GitLab as ZIP archives. Fast, secure, and zero terminal setup required."
+      content="Download any GitHub folder or repo as a ZIP, check usernames, relive your year in code with a shareable recap, and see the top 50 committers in your country."
     />
     <meta
       name="keywords"
       content="github downloader, download github folder, github folder to zip, download github repo as zip, github directory downloader, gitlab folder download"
     />
     <meta name="theme-color" content="#090A0D" />
+    <script>
+      // Apply the saved theme before first paint (no light/dark flash behind the skeleton)
+      try {
+        var t = localStorage.getItem('dropgit_theme');
+        if (t ? t === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches) document.documentElement.classList.add('dark');
+      } catch (e) {}
+    </script>
+    <style>
+      body { margin: 0; }
+      .boot { min-height: 100vh; background: #fff; display: flex; }
+      .dark .boot { background: #090A0D; }
+      .boot-side { display: none; width: 256px; padding: 20px 16px; box-sizing: border-box; border-right: 1px solid rgba(0,0,0,.06); }
+      .dark .boot-side { border-color: rgba(255,255,255,.08); }
+      .boot-main { flex: 1; padding: 24px 16px; box-sizing: border-box; }
+      .boot-bar { display: none; }
+      .sk { position: relative; overflow: hidden; background: rgba(0,0,0,.07); border-radius: 12px; }
+      .dark .sk { background: rgba(255,255,255,.08); }
+      .sk::after { content: ''; position: absolute; inset: 0; transform: translateX(-100%); background: linear-gradient(90deg, transparent, rgba(255,255,255,.5), transparent); animation: bootshimmer 1.4s infinite; }
+      .dark .sk::after { background: linear-gradient(90deg, transparent, rgba(255,255,255,.08), transparent); }
+      @keyframes bootshimmer { 100% { transform: translateX(100%); } }
+      @media (min-width: 1024px) { .boot-side { display: block; } }
+      @media (max-width: 1023px) { .boot { flex-direction: column; } .boot-bar { display: flex; align-items: center; justify-content: space-between; height: 56px; padding: 0 16px; border-bottom: 1px solid rgba(0,0,0,.06); } }
+      @media (prefers-reduced-motion: reduce) { .sk::after { animation: none; } }
+    </style>
     <link rel="canonical" href="https://dropgit.vercel.app/" />
 
     <!-- PWA & Mobile Web App Capabilities -->
@@ -29,22 +53,26 @@
     <!-- OpenGraph Social Sharing -->
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="DropGit" />
-    <meta property="og:title" content="DropGit – Universal GitHub Folder &amp; Repo Downloader (ZIP)" />
+    <meta property="og:title" content="DropGit – Your GitHub toolkit: downloader, year recap &amp; leaderboards" />
     <meta
       property="og:description"
-      content="Download entire repositories, specific folders, and individual files from GitHub and GitLab as ZIP archives. Fast, secure, and zero terminal setup required."
+      content="Download any GitHub folder or repo as a ZIP, check usernames, relive your year in code with a shareable recap, and see the top 50 committers in your country."
     />
     <meta property="og:url" content="https://dropgit.vercel.app/" />
-    <meta property="og:image" content="/favicon.svg" />
+    <meta property="og:image" content="https://dropgit.vercel.app/og-image.png" />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="DropGit: download GitHub folders, check usernames, get your year recap and top-50 leaderboards" />
 
     <!-- Twitter / X Card -->
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="DropGit – Universal GitHub Folder &amp; Repo Downloader (ZIP)" />
+    <meta name="twitter:title" content="DropGit – Your GitHub toolkit: downloader, year recap &amp; leaderboards" />
     <meta
       name="twitter:description"
-      content="Download entire repositories, specific folders, and individual files from GitHub and GitLab as ZIP archives. Fast, secure, and zero terminal setup required."
+      content="Download any GitHub folder or repo as a ZIP, check usernames, relive your year in code with a shareable recap, and see the top 50 committers in your country."
     />
-    <meta name="twitter:image" content="/favicon.svg" />
+    <meta name="twitter:image" content="https://dropgit.vercel.app/og-image.png" />
 
     <!-- Typography: Plus Jakarta Sans & JetBrains Mono -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -86,7 +114,27 @@
     </script>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <!-- First-paint skeleton; React replaces this on mount -->
+      <div class="boot" role="status" aria-label="Loading DropGit">
+        <div class="boot-bar"><div class="sk" style="width:110px;height:28px"></div><div class="sk" style="width:36px;height:36px"></div></div>
+        <aside class="boot-side">
+          <div class="sk" style="width:140px;height:36px;margin-bottom:28px"></div>
+          <div class="sk" style="height:42px;margin-bottom:8px"></div><div class="sk" style="height:42px;margin-bottom:8px"></div>
+          <div class="sk" style="height:42px;margin-bottom:8px"></div><div class="sk" style="height:42px;margin-bottom:8px"></div>
+          <div class="sk" style="height:42px;margin-bottom:8px"></div>
+        </aside>
+        <div class="boot-main">
+          <div style="max-width:720px;margin:40px auto 0;display:flex;flex-direction:column;align-items:center;gap:14px">
+            <div class="sk" style="height:44px;width:100%;max-width:420px;border-radius:16px"></div>
+            <div class="sk" style="height:46px;width:80%;margin-top:18px"></div>
+            <div class="sk" style="height:46px;width:60%"></div>
+            <div class="sk" style="height:16px;width:70%;border-radius:999px"></div>
+            <div class="sk" style="height:76px;width:100%;margin-top:18px;border-radius:20px"></div>
+          </div>
+        </div>
+      </div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
