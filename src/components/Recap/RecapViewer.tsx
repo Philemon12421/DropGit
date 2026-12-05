@@ -1,14 +1,19 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ChevronLeft, ChevronRight, Download, Share2, Link2, Check, Archive, RotateCcw } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Download, Share2, Link2, Check, Archive, RotateCcw, Volume2, VolumeX } from 'lucide-react';
 import type { RecapStats } from '../../types/index.ts';
 import {
-  SLIDE_H, SLIDE_W, buildSlides, drawSlide, loadAvatar, slideToBlob,
+  SLIDE_H, SLIDE_W, buildSlides, drawSlide, loadAvatar, milestoneFor, slideToBlob,
 } from '../../services/recapSlides.ts';
+import { recapSound } from '../../services/recapSound.ts';
 
 interface RecapViewerProps {
   stats: RecapStats;
   onReset: () => void;
+  /** Ask the page to fire confetti (big = full burst). */
+  onCelebrate?: (big: boolean) => void;
 }
+
+const ANIM_MS = 1300;
 
 function saveBlob(blob: Blob, filename: string) {
   const url = URL.createObjectURL(blob);
@@ -21,15 +26,20 @@ function saveBlob(blob: Blob, filename: string) {
   setTimeout(() => URL.revokeObjectURL(url), 2000);
 }
 
-export const RecapViewer: React.FC<RecapViewerProps> = ({ stats, onReset }) => {
+export const RecapViewer: React.FC<RecapViewerProps> = ({ stats, onReset, onCelebrate }) => {
   const slides = useMemo(() => buildSlides(stats), [stats]);
   const [index, setIndex] = useState(0);
   const [avatar, setAvatar] = useState<HTMLImageElement | null>(null);
   const [fontTick, setFontTick] = useState(0);
   const [busy, setBusy] = useState<null | 'one' | 'all' | 'share'>(null);
   const [toast, setToast] = useState<string | null>(null);
+  const [soundOn, setSoundOn] = useState<boolean>(() => recapSound.isEnabled());
+  const [pillKey, setPillKey] = useState(0);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const startX = useRef<number | null>(null);
+  const dir = useRef<'next' | 'prev'>('next');
+  const firstRender = useRef(true);
+  const milestone = useMemo(() => milestoneFor(slides[index] ?? slides[0], stats), [slides, index, stats]);
 
   const shareUrl = `${window.location.origin}/?recap=${encodeURIComponent(stats.login)}&year=${stats.year}`;
   const shareText = `My ${stats.year} on GitHub: ${stats.total.toLocaleString()} contributions, ${stats.activeDays} active days. Get your DropGit Recap:`;
@@ -42,6 +52,22 @@ export const RecapViewer: React.FC<RecapViewerProps> = ({ stats, onReset }) => {
 
   // Reset when a new recap is generated
   useEffect(() => setIndex(0), [stats]);
+
+  // Ambient sound lives exactly as long as the viewer
+  useEffect(() => {
+    recapSound.startAmbient();
+    return () => recapSound.stopAmbient();
+  }, []);
+
+  const toggleSound = () => {
+    const next = !soundOn;
+    setSoundOn(next);
+    recapSound.setEnabled(next);
+    if (next) {
+      recapSound.unlock();
+      recapSound.startAmbient();
+    }
+  };
 
   // Avatar (CORS-enabled so the canvas stays exportable)
   useEffect(() => {
@@ -63,16 +89,56 @@ export const RecapViewer: React.FC<RecapViewerProps> = ({ stats, onReset }) => {
     return () => { alive = false; };
   }, []);
 
+  // Animate each slide in (counts up, bars grow, items stagger); exports always render the final frame.
   useEffect(() => {
     const canvas = canvasRef.current;
     const ctx = canvas?.getContext('2d');
     if (!canvas || !ctx) return;
-    drawSlide(ctx, slides[index], stats, avatar);
+    const slide = slides[index];
+    const reduce = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduce) {
+      drawSlide(ctx, slide, stats, avatar, 1);
+      return;
+    }
+    let raf = 0;
+    const start = performance.now();
+    const frame = (now: number) => {
+      const t = Math.min(1, (now - start) / ANIM_MS);
+      drawSlide(ctx, slide, stats, avatar, t);
+      if (t < 1) raf = requestAnimationFrame(frame);
+    };
+    raf = requestAnimationFrame(frame);
+    return () => cancelAnimationFrame(raf);
   }, [index, slides, stats, avatar, fontTick]);
 
+  // Whoosh + milestone call-out on slide change
+  useEffect(() => {
+    if (firstRender.current) {
+      firstRender.current = false;
+    } else {
+      recapSound.whoosh();
+    }
+    if (!milestone) return;
+    const timer = window.setTimeout(() => {
+      setPillKey((k) => k + 1);
+      if (milestone.big) {
+        onCelebrate?.(true);
+        recapSound.chime();
+      }
+    }, 650);
+    return () => window.clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [index, stats]);
+
   const go = useCallback((d: number) => {
+    dir.current = d > 0 ? 'next' : 'prev';
     setIndex((i) => Math.min(slides.length - 1, Math.max(0, i + d)));
   }, [slides.length]);
+
+  const jump = (i: number) => {
+    dir.current = i >= index ? 'next' : 'prev';
+    setIndex(i);
+  };
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -153,8 +219,18 @@ export const RecapViewer: React.FC<RecapViewerProps> = ({ stats, onReset }) => {
         className="relative mx-auto select-none"
         style={{ width: 'min(100%, 460px, calc((100dvh - 300px) * 0.8))', minWidth: 'min(100%, 280px)' }}
       >
+        {/* Soft accent glow that follows the current slide */}
         <div
-          className="rounded-[28px] overflow-hidden shadow-2xl ring-1 ring-black/10 dark:ring-white/10 bg-neutral-900 touch-pan-y"
+          aria-hidden="true"
+          className="absolute -inset-6 -z-10 rounded-[48px] blur-3xl opacity-40 transition-colors duration-700"
+          style={{ background: `radial-gradient(circle at 50% 40%, ${slides[index].accent}, transparent 70%)` }}
+        />
+
+        <div
+          key={index}
+          className={`rounded-[28px] overflow-hidden shadow-2xl ring-1 ring-black/10 dark:ring-white/10 bg-neutral-900 touch-pan-y ${
+            dir.current === 'next' ? 'recap-in-next' : 'recap-in-prev'
+          }`}
           onPointerDown={(e) => { startX.current = e.clientX; }}
           onPointerUp={(e) => {
             if (startX.current === null) return;
@@ -174,6 +250,28 @@ export const RecapViewer: React.FC<RecapViewerProps> = ({ stats, onReset }) => {
             style={{ aspectRatio: `${SLIDE_W} / ${SLIDE_H}` }}
           />
         </div>
+
+        {/* Milestone pop-up */}
+        {milestone && pillKey > 0 && (
+          <div
+            key={`${index}-${pillKey}`}
+            role="status"
+            className="recap-pill pointer-events-none absolute left-1/2 top-4 z-10 max-w-[90%] inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white text-neutral-900 text-sm font-extrabold shadow-xl ring-1 ring-black/10"
+          >
+            <span aria-hidden="true" className="text-lg">{milestone.emoji}</span>
+            <span className="truncate">{milestone.text}</span>
+          </div>
+        )}
+
+        <button
+          type="button"
+          onClick={toggleSound}
+          aria-pressed={soundOn}
+          aria-label={soundOn ? 'Mute sound' : 'Turn sound on'}
+          className="absolute right-3 bottom-3 w-10 h-10 rounded-full bg-black/45 text-white backdrop-blur flex items-center justify-center hover:bg-black/65 transition-colors"
+        >
+          {soundOn ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4" />}
+        </button>
 
         <button
           type="button"
@@ -204,7 +302,7 @@ export const RecapViewer: React.FC<RecapViewerProps> = ({ stats, onReset }) => {
             role="tab"
             aria-selected={i === index}
             aria-label={`${s.title} (${i + 1} of ${slides.length})`}
-            onClick={() => setIndex(i)}
+            onClick={() => jump(i)}
             className="h-6 px-1 flex items-center"
           >
             <span
