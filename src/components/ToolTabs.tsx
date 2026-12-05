@@ -6,7 +6,7 @@ export const TOOLS: { id: AppTab; label: string; short: string; Icon: React.Comp
   { id: 'downloader', label: 'Universal Downloader', short: 'Downloader', Icon: ArrowDownToLine },
   { id: 'user-checker', label: 'Username Checker', short: 'Profiles', Icon: User },
   { id: 'recap', label: 'Year Recap', short: 'Recap', Icon: Sparkles, isNew: true },
-  { id: 'leaderboards', label: 'Top 50 Leaderboards', short: 'Top 50', Icon: Trophy, isNew: true },
+  { id: 'leaderboards', label: 'Leaderboards', short: 'Top 50', Icon: Trophy, isNew: true },
   { id: 'link-preview', label: 'Link Preview', short: 'Preview', Icon: Link2, isNew: true },
 ];
 
@@ -17,7 +17,7 @@ interface ToolTabsProps {
 
 /** Scrollable pill switcher used at the top of every tool page (works down to 320px wide). */
 export const ToolTabs: React.FC<ToolTabsProps> = ({ activeTab, onChangeTab }) => (
-  <div className="flex justify-center mb-6 -mx-4 sm:mx-0">
+  <div className="flex justify-center mb-6 -mx-4 sm:mx-0 lg:hidden">
     <div
       role="tablist"
       aria-label="DropGit tools"
