@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, lazy, Suspense } from 'react';
 import { Navbar } from './components/Navbar.tsx';
 import { Hero } from './components/Hero.tsx';
 import { FileExplorer } from './components/FileExplorer/FileExplorer.tsx';
@@ -18,9 +18,12 @@ import {
   clearDownloadHistory,
 } from './services/clientDownloader.ts';
 import { UserChecker } from './components/UserChecker/UserChecker.tsx';
-import { RecapPage } from './components/Recap/RecapPage.tsx';
-import { LeaderboardsPage } from './components/Leaderboards/LeaderboardsPage.tsx';
-import { LinkPreviewPage } from './components/LinkPreview/LinkPreviewPage.tsx';
+import { PageSkeleton } from './components/Skeletons.tsx';
+
+// Heavier tool pages load on demand (with a skeleton while they arrive)
+const RecapPage = lazy(() => import('./components/Recap/RecapPage.tsx').then((m) => ({ default: m.RecapPage })));
+const LeaderboardsPage = lazy(() => import('./components/Leaderboards/LeaderboardsPage.tsx').then((m) => ({ default: m.LeaderboardsPage })));
+const LinkPreviewPage = lazy(() => import('./components/LinkPreview/LinkPreviewPage.tsx').then((m) => ({ default: m.LinkPreviewPage })));
 import { AnalyzedRepoInfo, AppTab, DirectFileInfo, DownloadProgressState, FileItem, HistoryItem } from './types/index.ts';
 import { AlertCircle, X, User } from 'lucide-react';
 
@@ -310,6 +313,7 @@ export default function App() {
       <div className="min-h-screen flex flex-col lg:pl-64">
       {/* Main Content View */}
       <main className="flex-1">
+        <Suspense fallback={<PageSkeleton />}>
         {activeTab === 'downloader' ? (
           <>
             <div ref={heroRef}>
@@ -430,6 +434,7 @@ export default function App() {
             }}
           />
         )}
+        </Suspense>
       </main>
 
       {/* Footer */}
