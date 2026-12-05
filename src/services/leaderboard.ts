@@ -1,0 +1,25 @@
+import type { LeaderboardResponse } from '../types/index.ts';
+
+const memo = new Map<string, Promise<LeaderboardResponse>>();
+
+export function fetchLeaderboard(scope: string): Promise<LeaderboardResponse> {
+  const key = scope.toLowerCase();
+  const hit = memo.get(key);
+  if (hit) return hit;
+
+  const p = (async (): Promise<LeaderboardResponse> => {
+    try {
+      const res = await fetch(`/api/leaderboard?scope=${encodeURIComponent(scope)}`);
+      const data = (await res.json().catch(() => null)) as LeaderboardResponse | null;
+      if (data && typeof data.success === 'boolean') return data;
+      return { success: false, code: 'UPSTREAM', error: `Leaderboard service returned HTTP ${res.status}.` };
+    } catch {
+      return { success: false, code: 'UPSTREAM', error: 'Could not reach the leaderboard service. Check your connection and try again.' };
+    }
+  })();
+
+  memo.set(key, p);
+  // Do not cache failures in the browser
+  p.then((r) => { if (!r.success) memo.delete(key); });
+  return p;
+}
