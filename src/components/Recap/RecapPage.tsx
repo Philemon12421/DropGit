@@ -2,6 +2,9 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Search, ArrowRight, Loader2, XCircle, Info } from 'lucide-react';
 import { ToolTabs } from '../ToolTabs.tsx';
 import { RecapViewer } from './RecapViewer.tsx';
+import { Confetti } from './Confetti.tsx';
+import { HoorayPopup } from './HoorayPopup.tsx';
+import { recapSound } from '../../services/recapSound.ts';
 import { loadRecapData } from '../../services/recap.ts';
 import { computeRecap } from '../../services/recapStats.ts';
 import { extractUsernameFromInput, isValidGitHubUsername } from '../../services/githubUser.ts';
@@ -31,11 +34,15 @@ export const RecapPage: React.FC<RecapPageProps> = ({
   const [error, setError] = useState<string | null>(null);
   const [stats, setStats] = useState<RecapStats | null>(null);
   const [note, setNote] = useState<string | null>(null);
+  const [started, setStarted] = useState(false);
+  const [burst, setBurst] = useState({ key: 0, intensity: 1 });
+  const fire = (big: boolean) => setBurst((b) => ({ key: b.key + 1, intensity: big ? 1 : 0.5 }));
   const ranFor = useRef<string>('');
 
   const run = async (rawUser = input, y = year) => {
     const login = extractUsernameFromInput(rawUser);
     if (!login) return;
+    recapSound.unlock(); // we are inside a click/submit gesture: allow audio later
     if (!isValidGitHubUsername(login)) {
       setError('That does not look like a valid GitHub username.');
       return;
@@ -52,6 +59,9 @@ export const RecapPage: React.FC<RecapPageProps> = ({
     }
     const computed = computeRecap(raw);
     setStats(computed);
+    setStarted(false);
+    fire(true);
+    recapSound.chime();
     if (raw.daysSource === 'none') {
       setNote("We couldn't read this account's contribution calendar, so the activity slides are limited. Repository data is still included.");
     }
@@ -87,7 +97,7 @@ export const RecapPage: React.FC<RecapPageProps> = ({
           <div className="text-[11px] sm:text-xs font-semibold tracking-wider text-neutral-500 dark:text-neutral-400 mb-3 uppercase">
             DropGit Recap · Your year in code
           </div>
-          <h2 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-neutral-900 dark:text-white mb-4">
+          <h2 className="recap-title text-3xl sm:text-5xl font-extrabold tracking-tight text-neutral-900 dark:text-white mb-4 pb-1">
             Your GitHub Year, in Slides
           </h2>
           <p className="text-sm sm:text-base text-neutral-600 dark:text-neutral-300 leading-relaxed text-balance">
@@ -166,13 +176,25 @@ export const RecapPage: React.FC<RecapPageProps> = ({
           </div>
         )}
 
-        {stats && !loading && (
+        {stats && !loading && started && (
           <>
-            <RecapViewer stats={stats} onReset={() => { setStats(null); setNote(null); }} />
+            <RecapViewer stats={stats} onReset={() => { setStats(null); setNote(null); setStarted(false); }} onCelebrate={fire} />
             <p className="max-w-lg mx-auto mt-2 text-center text-xs text-neutral-500 dark:text-neutral-400 leading-relaxed">
               Based on public activity. To include private work, turn on “Private contributions” in your GitHub profile settings.
             </p>
           </>
+        )}
+
+        {stats && !loading && !started && (
+          <HoorayPopup
+            stats={stats}
+            onStart={() => {
+              recapSound.unlock();
+              recapSound.chime();
+              fire(false);
+              setStarted(true);
+            }}
+          />
         )}
 
         {!stats && !loading && !error && (
@@ -189,6 +211,7 @@ export const RecapPage: React.FC<RecapPageProps> = ({
           </div>
         )}
       </div>
+      <Confetti fireKey={burst.key} intensity={burst.intensity} />
     </section>
   );
 };
