@@ -291,8 +291,8 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen bg-white dark:bg-[#090A0D] text-neutral-900 dark:text-neutral-100 flex flex-col font-sans transition-colors duration-200 selection:bg-neutral-900 selection:text-white dark:selection:bg-white dark:selection:text-black">
-      {/* Top Navbar with Tool Switcher */}
+    <div className="min-h-screen bg-white dark:bg-[#090A0D] text-neutral-900 dark:text-neutral-100 font-sans transition-colors duration-200 selection:bg-neutral-900 selection:text-white dark:selection:bg-white dark:selection:text-black">
+      {/* Sidebar navigation (top bar + drawer on mobile) */}
       <Navbar
         darkMode={darkMode}
         onToggleDarkMode={handleToggleDarkMode}
@@ -306,6 +306,8 @@ export default function App() {
         }}
       />
 
+      {/* Page column (offset by the fixed sidebar on desktop) */}
+      <div className="min-h-screen flex flex-col lg:pl-64">
       {/* Main Content View */}
       <main className="flex-1">
         {activeTab === 'downloader' ? (
@@ -432,6 +434,7 @@ export default function App() {
 
       {/* Footer */}
       <Footer onScrollToTop={scrollToHero} />
+      </div>
 
       {/* Modals & Drawers */}
       <FilePreviewModal
