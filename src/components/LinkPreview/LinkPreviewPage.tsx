@@ -11,7 +11,7 @@ interface LinkPreviewPageProps {
   initialUrl?: string;
 }
 
-const EXAMPLES = ['github.com', 'vercel.com', 'developer.mozilla.org'];
+const EXAMPLES = ['dropgit.vercel.app', 'github.com', 'vercel.com', 'developer.mozilla.org'];
 
 export const LinkPreviewPage: React.FC<LinkPreviewPageProps> = ({ activeTab, onChangeTab, initialUrl = '' }) => {
   const [input, setInput] = useState(initialUrl);
