@@ -23,6 +23,10 @@ export function isPrivateIP(ip: string): boolean {
     if (parts[0] === 169 && parts[1] === 254) return true;
     // 0.0.0.0/8 (Current network)
     if (parts[0] === 0) return true;
+    // 100.64.0.0/10 (Carrier-grade NAT)
+    if (parts[0] === 100 && parts[1] >= 64 && parts[1] <= 127) return true;
+    // 198.18.0.0/15 (Benchmarking)
+    if (parts[0] === 198 && (parts[1] === 18 || parts[1] === 19)) return true;
 
     return false;
   }
@@ -30,6 +34,9 @@ export function isPrivateIP(ip: string): boolean {
   if (net.isIPv6(ip)) {
     const lower = ip.toLowerCase();
     if (lower === '::1' || lower === '::') return true;
+    // IPv4-mapped addresses (::ffff:127.0.0.1) inherit the IPv4 rules
+    const mapped = /^::ffff:(\d+\.\d+\.\d+\.\d+)$/.exec(lower);
+    if (mapped) return isPrivateIP(mapped[1]);
     // fc00::/7 (Unique local address)
     if (lower.startsWith('fc') || lower.startsWith('fd')) return true;
     // fe80::/10 (Link-local)
