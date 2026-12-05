@@ -28,6 +28,7 @@ import {
   FolderGit2,
   Share2,
   Sparkles,
+  Clapperboard,
   Loader2,
   FileCode,
   Briefcase,
@@ -430,7 +431,7 @@ export const UserChecker: React.FC<UserCheckerProps> = ({
                       title="Create this user's year recap"
                       className="inline-flex items-center justify-center gap-1.5 px-3 min-h-[42px] text-xs sm:text-sm font-semibold rounded-xl border border-neutral-300 dark:border-neutral-700 text-neutral-800 dark:text-neutral-200 hover:bg-black/5 dark:hover:bg-white/5 transition-colors whitespace-nowrap"
                     >
-                      <Sparkles className="w-4 h-4 text-emerald-500" />
+                      <Clapperboard className="w-4 h-4 text-emerald-500" />
                       <span>Year Recap</span>
                     </button>
                   )}
