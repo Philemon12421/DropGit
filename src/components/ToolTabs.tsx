@@ -1,11 +1,11 @@
 import React from 'react';
-import { ArrowDownToLine, User, Sparkles, Trophy, Link2 } from 'lucide-react';
+import { ArrowDownToLine, User, Clapperboard, Trophy, Link2 } from 'lucide-react';
 import type { AppTab } from '../types/index.ts';
 
 export const TOOLS: { id: AppTab; label: string; short: string; Icon: React.ComponentType<{ className?: string }>; isNew?: boolean }[] = [
   { id: 'downloader', label: 'Universal Downloader', short: 'Downloader', Icon: ArrowDownToLine },
   { id: 'user-checker', label: 'Username Checker', short: 'Profiles', Icon: User },
-  { id: 'recap', label: 'Year Recap', short: 'Recap', Icon: Sparkles, isNew: true },
+  { id: 'recap', label: 'Year Recap', short: 'Recap', Icon: Clapperboard, isNew: true },
   { id: 'leaderboards', label: 'Leaderboards', short: 'Top 50', Icon: Trophy, isNew: true },
   { id: 'link-preview', label: 'Link Preview', short: 'Preview', Icon: Link2, isNew: true },
 ];
