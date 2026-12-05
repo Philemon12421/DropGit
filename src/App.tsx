@@ -18,13 +18,63 @@ import {
   clearDownloadHistory,
 } from './services/clientDownloader.ts';
 import { UserChecker } from './components/UserChecker/UserChecker.tsx';
-import { AnalyzedRepoInfo, DirectFileInfo, DownloadProgressState, FileItem, HistoryItem } from './types/index.ts';
+import { RecapPage } from './components/Recap/RecapPage.tsx';
+import { LeaderboardsPage } from './components/Leaderboards/LeaderboardsPage.tsx';
+import { LinkPreviewPage } from './components/LinkPreview/LinkPreviewPage.tsx';
+import { AnalyzedRepoInfo, AppTab, DirectFileInfo, DownloadProgressState, FileItem, HistoryItem } from './types/index.ts';
 import { AlertCircle, X, User } from 'lucide-react';
 
 export default function App() {
-  // Tab switcher state ('downloader' | 'user-checker')
-  const [activeTab, setActiveTab] = useState<'downloader' | 'user-checker'>('downloader');
-  const [selectedUserForChecker, setSelectedUserForChecker] = useState<string>('');
+  // Deep links: ?tab=recap|leaderboards|link-preview|user-checker, ?recap=<user>&year=<yyyy>, ?user=<user>
+  const initialParams = (() => {
+    try {
+      const p = new URLSearchParams(window.location.search);
+      const valid: AppTab[] = ['downloader', 'user-checker', 'recap', 'leaderboards', 'link-preview'];
+      const tab = p.get('tab') as AppTab | null;
+      const recapUser = p.get('recap') || '';
+      const year = parseInt(p.get('year') || '', 10);
+      const user = p.get('user') || '';
+      return {
+        tab: recapUser ? ('recap' as AppTab) : user ? ('user-checker' as AppTab) : tab && valid.includes(tab) ? tab : ('downloader' as AppTab),
+        recapUser,
+        year: Number.isFinite(year) ? year : undefined,
+        user,
+      };
+    } catch {
+      return { tab: 'downloader' as AppTab, recapUser: '', year: undefined as number | undefined, user: '' };
+    }
+  })();
+
+  // Tool switcher state
+  const [activeTab, setActiveTabState] = useState<AppTab>(initialParams.tab);
+  const [selectedUserForChecker, setSelectedUserForChecker] = useState<string>(initialParams.user);
+  const [recapUser, setRecapUser] = useState<string>(initialParams.recapUser);
+  const [recapYear, setRecapYear] = useState<number | undefined>(initialParams.year);
+
+  const setActiveTab = (tab: AppTab) => {
+    setActiveTabState(tab);
+    try {
+      const url = new URL(window.location.href);
+      url.search = '';
+      if (tab !== 'downloader') url.searchParams.set('tab', tab);
+      window.history.replaceState(null, '', url.toString());
+    } catch {
+      // ignore
+    }
+  };
+
+  const openRecapFor = (login: string) => {
+    setRecapUser(login);
+    setRecapYear(undefined);
+    setActiveTab('recap');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const openProfileFor = (login: string) => {
+    setSelectedUserForChecker(login);
+    setActiveTab('user-checker');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
   // Theme state
   const [darkMode, setDarkMode] = useState<boolean>(() => {
     try {
@@ -332,13 +382,45 @@ export default function App() {
             <HowItWorks />
             <Faq />
           </>
-        ) : (
+        ) : activeTab === 'user-checker' ? (
           <UserChecker
+            key={selectedUserForChecker || 'default'}
             onSelectRepoForDownload={(repoUrl) => {
               setActiveTab('downloader');
               handleAnalyze(repoUrl, false);
             }}
             initialUsername={selectedUserForChecker || 'philemon12421'}
+            activeTab={activeTab}
+            onChangeTab={(tab) => {
+              setActiveTab(tab);
+              scrollToHero();
+            }}
+            onOpenRecap={openRecapFor}
+          />
+        ) : activeTab === 'recap' ? (
+          <RecapPage
+            key={`${recapUser}:${recapYear ?? ''}`}
+            activeTab={activeTab}
+            onChangeTab={(tab) => {
+              setActiveTab(tab);
+              scrollToHero();
+            }}
+            initialUsername={recapUser}
+            initialYear={recapYear}
+            autoRun={Boolean(recapUser)}
+          />
+        ) : activeTab === 'leaderboards' ? (
+          <LeaderboardsPage
+            activeTab={activeTab}
+            onChangeTab={(tab) => {
+              setActiveTab(tab);
+              scrollToHero();
+            }}
+            onInspectUser={openProfileFor}
+            onRecapUser={openRecapFor}
+          />
+        ) : (
+          <LinkPreviewPage
             activeTab={activeTab}
             onChangeTab={(tab) => {
               setActiveTab(tab);
