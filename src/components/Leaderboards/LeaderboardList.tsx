@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ExternalLink, GitCommitHorizontal, Users, MapPin, Sparkles } from 'lucide-react';
+import { ExternalLink, GitCommitHorizontal, Users, MapPin, Clapperboard } from 'lucide-react';
 import type { LeaderboardEntry } from '../../types/index.ts';
 
 interface LeaderboardListProps {
@@ -102,7 +102,7 @@ export const LeaderboardList: React.FC<LeaderboardListProps> = ({
                   onClick={() => onRecap(e.login)}
                   className="inline-flex items-center gap-1 text-[11px] font-semibold text-neutral-700 dark:text-neutral-300 hover:underline whitespace-nowrap py-1"
                 >
-                  <Sparkles className="w-3 h-3" /> Recap
+                  <Clapperboard className="w-3 h-3" /> Recap
                 </button>
               </div>
             </li>
