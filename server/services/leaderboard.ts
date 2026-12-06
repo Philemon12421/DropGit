@@ -12,9 +12,12 @@ import type { LeaderboardEntry, LeaderboardResponse } from '../../src/types/inde
 // Candidate pool: GitHub user search sorted by followers (so "popular" accounts), several pages
 // deep, then re-ranked by commits. Results are cached in memory (and by the CDN via headers).
 
-export const MIN_FOLLOWERS = 10;
-export const MIN_ACCOUNT_AGE_YEARS = 2;
-export const LIST_SIZE = 256; // same depth as committers.top
+export const MIN_FOLLOWERS = 0; // no follower requirement
+export const MIN_ACCOUNT_AGE_YEARS = 0; // no account-age requirement
+export const LIST_SIZE = 100;
+// The only entry requirement: enough public commits in the window. Below it you are not listed.
+export const MIN_YEAR_COMMITS = 3000;
+export const MIN_HALF_COMMITS = 1500; // half of the yearly bar for the 6-month list
 // Anti-automation caps per window (the same limits committers.top uses for its Commits tab):
 // accounts above them are left off that list.
 export const MAX_COMMITS_PER_YEAR = 7500;
@@ -22,12 +25,12 @@ export const MAX_COMMITS_PER_YEAR = 7500;
 export const MAX_COUNTRIES_IN_LOCATION = 2;
 // Candidate pool: like committers.top we take the ~1000 most-followed accounts of a place
 // and re-rank them by commits (GitHub cannot sort users by commits).
-const POOL_TARGET = 1000;
+const POOL_TARGET = 3000;
 const BAND_MAX_PAGES = 50; // 50 x PAGE_SIZE = GitHub search's 1000-result ceiling per query
 // Follower bands, richest first. GitHub search pages are sequential, so splitting the pool
 // into bands lets several bands load at once.
-const FOLLOWER_BANDS = ['>=2000', '1000..1999', '500..999', '250..499', '150..249', '100..149', '75..99', '50..74', '40..49', '30..39', '24..29', '20..23', '15..19', '10..14'];
-const COMPUTE_BUDGET_MS = 42_000; // stay inside the serverless time limit and return what we have
+const FOLLOWER_BANDS = ['>=2000', '1000..1999', '500..999', '250..499', '150..249', '100..149', '75..99', '50..74', '40..49', '30..39', '24..29', '20..23', '15..19', '10..14', '7..9', '4..6', '2..3', '1', '0'];
+const COMPUTE_BUDGET_MS = 48_000; // stay inside the serverless time limit and return what we have
 // GitHub's GraphQL API answers 502 when one request asks for commit history of too many users,
 // so we ask for small pages, retry, and shrink the page on failure.
 const PAGE_SIZE = 20;
@@ -237,7 +240,7 @@ export function rankCandidates(
 
   const build = (key: 'half' | 'year'): LeaderboardEntry[] =>
     eligible
-      .filter((c) => c[key] > 0 && c[key] <= MAX_COMMITS_PER_YEAR) // drop automation-like volumes
+      .filter((c) => c[key] >= (key === 'year' ? MIN_YEAR_COMMITS : MIN_HALF_COMMITS) && c[key] <= MAX_COMMITS_PER_YEAR) // must reach the bar; drop automation-like volumes
       .sort((a, b) => b[key] - a[key] || b.followers - a.followers || a.login.localeCompare(b.login))
       .slice(0, LIST_SIZE)
       .map((c, i) => ({
