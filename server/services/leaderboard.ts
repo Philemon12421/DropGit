@@ -1,4 +1,4 @@
-import { COUNTRIES, findCountry, type Country } from '../../src/data/countries.ts';
+import { COUNTRIES, findCountry, tldFor, type Country } from '../../src/data/countries.ts';
 import type { LeaderboardEntry, LeaderboardResponse } from '../../src/types/index.ts';
 
 // Top-50 committers per country / worldwide.
@@ -20,7 +20,10 @@ export const LIST_SIZE = 50;
 const PAGE_SIZE = 20;
 const MIN_PAGE_SIZE = 8;
 const COUNTRY_PAGES = 8; // 160 candidates for the primary term
-const SECONDARY_PAGES = 2;
+const SECONDARY_PAGES = 1;
+const TERM_CONCURRENCY = 4; // be gentle with GitHub's secondary rate limits
+// Short TLDs that are also ordinary words: skip the e-mail-domain search for these
+const EMAIL_SEARCH_SKIP = new Set(['in', 'it', 'us', 'no', 'be', 'my', 'at', 'is', 'do']);
 const WORLD_PAGES = 12; // 240 candidates
 const CACHE_TTL_MS = 6 * 60 * 60 * 1000;
 const DAY_MS = 86_400_000;
@@ -31,6 +34,10 @@ type Candidate = {
   avatarUrl: string;
   htmlUrl: string;
   location?: string;
+  bio?: string;
+  company?: string;
+  website?: string;
+  email?: string;
   followers: number;
   createdAt: string;
   half: number;
@@ -51,6 +58,10 @@ const QUERY = /* GraphQL */ `
           avatarUrl
           url
           location
+          bio
+          company
+          websiteUrl
+          email
           createdAt
           followers { totalCount }
           half: contributionsCollection(from: $halfFrom, to: $to) { totalCommitContributions }
@@ -128,6 +139,10 @@ async function fetchPages(
         avatarUrl: n.avatarUrl,
         htmlUrl: n.url,
         location: n.location || undefined,
+        bio: n.bio || undefined,
+        company: n.company || undefined,
+        website: n.websiteUrl || undefined,
+        email: n.email || undefined,
         followers: n.followers?.totalCount ?? 0,
         createdAt: n.createdAt,
         half: n.half?.totalCommitContributions ?? 0,
@@ -149,6 +164,37 @@ export function locationMatches(location: string | undefined, country: Country):
   if (!location) return false;
   const loc = location.toLowerCase();
   return country.terms.some((t) => new RegExp(`(^|[^\\p{L}])${escapeRegExp(t.toLowerCase())}($|[^\\p{L}])`, 'u').test(loc));
+}
+
+function hostEndsWithTld(host: string | undefined, tld: string): boolean {
+  if (!host) return false;
+  return host.toLowerCase().replace(/\.$/, '').endsWith(`.${tld}`);
+}
+
+function websiteHost(url?: string): string | undefined {
+  if (!url) return undefined;
+  try {
+    return new URL(/^https?:\/\//i.test(url) ? url : `https://${url}`).hostname;
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * Is this account based in the country? GitHub has no country field, so we accept any of:
+ *  - the profile location names the country, or one of its cities / regions
+ *  - the website or public e-mail uses the country's domain (e.g. .gh, .com.gh, .edu.gh)
+ *  - the company or bio names the country or one of its main cities
+ * Accounts with none of these signals cannot be placed anywhere.
+ */
+export function belongsToCountry(c: Candidate, country: Country): boolean {
+  if (locationMatches(c.location, country)) return true;
+  const tld = tldFor(country.code);
+  if (hostEndsWithTld(websiteHost(c.website), tld)) return true;
+  if (c.email && hostEndsWithTld(c.email.split('@')[1], tld)) return true;
+  // bio / company: only the country name and its first few (best-known) terms, to limit false positives
+  const strong: Country = { ...country, terms: country.terms.slice(0, 4) };
+  return locationMatches(c.company, strong) || locationMatches(c.bio, strong);
 }
 
 export function rankCandidates(
@@ -208,17 +254,37 @@ async function compute(
 
   let pool: Candidate[];
   if (country) {
-    const batches = await Promise.all(
-      country.terms.map((term, i) =>
-        fetchPages(`location:"${term}" ${base}`, i === 0 ? COUNTRY_PAGES : SECONDARY_PAGES, token, windows, fetchFn)
-      )
-    );
+    const jobs: { q: string; pages: number }[] = country.terms.map((term, i) => ({
+      q: `location:"${term}" ${base}`,
+      pages: i === 0 ? COUNTRY_PAGES : SECONDARY_PAGES,
+    }));
+    // Accounts with no location set can still be found through a local e-mail domain (e.g. ug.edu.gh)
+    const tld = tldFor(country.code);
+    if (!EMAIL_SEARCH_SKIP.has(tld)) {
+      jobs.push({ q: `"${tld}" in:email ${base}`, pages: 2 });
+      jobs.push({ q: `"edu.${tld}" in:email ${base}`, pages: 1 });
+      jobs.push({ q: `"com.${tld}" in:email ${base}`, pages: 1 });
+    }
+    const batches: Candidate[][] = [];
+    let next = 0;
+    const worker = async () => {
+      while (next < jobs.length) {
+        const job = jobs[next++];
+        try {
+          batches.push(await fetchPages(job.q, job.pages, token, windows, fetchFn));
+        } catch (err) {
+          // The main (country-name) search must succeed; extra searches are best-effort
+          if (job === jobs[0]) throw err;
+        }
+      }
+    };
+    await Promise.all(Array.from({ length: Math.min(TERM_CONCURRENCY, jobs.length) }, worker));
     pool = batches.flat();
   } else {
     pool = await fetchPages(base, WORLD_PAGES, token, windows, fetchFn);
   }
 
-  const ranked = rankCandidates(pool, nowMs, country ? (c) => locationMatches(c.location, country) : undefined);
+  const ranked = rankCandidates(pool, nowMs, country ? (c) => belongsToCountry(c, country) : undefined);
 
   return {
     success: true,
