@@ -6,7 +6,7 @@ export const TOOLS: { id: AppTab; label: string; short: string; Icon: React.Comp
   { id: 'downloader', label: 'Universal Downloader', short: 'Download', Icon: ArrowDownToLine },
   { id: 'user-checker', label: 'Username Checker', short: 'Profiles', Icon: User },
   { id: 'recap', label: 'Year Recap', short: 'Recap', Icon: Clapperboard, isNew: true },
-  { id: 'leaderboards', label: 'Leaderboards', short: 'Top 50', Icon: Trophy, isNew: true },
+  { id: 'leaderboards', label: 'Leaderboards', short: 'Top', Icon: Trophy, isNew: true },
   { id: 'link-preview', label: 'Link Preview', short: 'Preview', Icon: Link2, isNew: true },
 ];
 
