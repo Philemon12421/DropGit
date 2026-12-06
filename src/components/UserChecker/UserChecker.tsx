@@ -217,7 +217,8 @@ export const UserChecker: React.FC<UserCheckerProps> = ({
             }}
             className="relative glass-panel rounded-2xl p-2 sm:p-2.5 shadow-xl border border-black/10 dark:border-white/10"
           >
-            <div className="flex items-center gap-2">
+            <div className="flex flex-col sm:flex-row sm:items-center gap-2">
+             <div className="flex items-center gap-2 flex-1 min-w-0">
               <div className="pl-3 text-neutral-400 dark:text-neutral-500">
                 <Search className="w-5 h-5" />
               </div>
@@ -231,7 +232,11 @@ export const UserChecker: React.FC<UserCheckerProps> = ({
                 type="text"
                 value={searchInput}
                 onChange={(e) => setSearchInput(e.target.value)}
-                placeholder="Enter username (e.g. torvalds)"
+                placeholder="username"
+                aria-label="GitHub username"
+                autoCapitalize="none"
+                autoCorrect="off"
+                spellCheck={false}
                 className="flex-1 bg-transparent py-2.5 text-sm sm:text-base font-medium text-neutral-900 dark:text-white placeholder:text-neutral-400 focus:outline-none min-w-0"
               />
 
@@ -247,11 +252,12 @@ export const UserChecker: React.FC<UserCheckerProps> = ({
                   <span className="text-xs font-bold">✕</span>
                 </button>
               )}
+             </div>
 
               <button
                 type="submit"
                 disabled={isLoading || !searchInput.trim()}
-                className="inline-flex items-center justify-center gap-2 px-5 py-2.5 min-h-[44px] text-xs sm:text-sm font-semibold text-white dark:text-black bg-neutral-900 dark:bg-white hover:bg-neutral-800 dark:hover:bg-neutral-100 disabled:opacity-50 rounded-xl transition-all shadow-sm active:scale-95 whitespace-nowrap shrink-0"
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 min-h-[46px] text-xs sm:text-sm font-semibold text-white dark:text-black bg-neutral-900 dark:bg-white hover:bg-neutral-800 dark:hover:bg-neutral-100 disabled:opacity-50 rounded-xl transition-all shadow-sm active:scale-95 whitespace-nowrap shrink-0"
               >
                 {isLoading ? (
                   <>
