@@ -14,17 +14,28 @@ import type { LeaderboardEntry, LeaderboardResponse } from '../../src/types/inde
 
 export const MIN_FOLLOWERS = 10;
 export const MIN_ACCOUNT_AGE_YEARS = 2;
-export const LIST_SIZE = 50;
+export const LIST_SIZE = 256; // same depth as committers.top
+// Anti-automation caps per window (the same limits committers.top uses for its Commits tab):
+// accounts above them are left off that list.
+export const MAX_COMMITS_PER_YEAR = 7500;
+// Accounts that list many places ("Ghana, Nigeria, UK, USA") are not placed anywhere.
+export const MAX_COUNTRIES_IN_LOCATION = 2;
+// Candidate pool: like committers.top we take the ~1000 most-followed accounts of a place
+// and re-rank them by commits (GitHub cannot sort users by commits).
+const POOL_TARGET = 1000;
+const BAND_MAX_PAGES = 50; // 50 x PAGE_SIZE = GitHub search's 1000-result ceiling per query
+// Follower bands, richest first. GitHub search pages are sequential, so splitting the pool
+// into bands lets several bands load at once.
+const FOLLOWER_BANDS = ['>=2000', '1000..1999', '500..999', '250..499', '150..249', '100..149', '75..99', '50..74', '40..49', '30..39', '24..29', '20..23', '15..19', '10..14'];
+const COMPUTE_BUDGET_MS = 42_000; // stay inside the serverless time limit and return what we have
 // GitHub's GraphQL API answers 502 when one request asks for commit history of too many users,
 // so we ask for small pages, retry, and shrink the page on failure.
 const PAGE_SIZE = 20;
 const MIN_PAGE_SIZE = 8;
-const COUNTRY_PAGES = 8; // 160 candidates for the primary term
 const SECONDARY_PAGES = 1;
 const TERM_CONCURRENCY = 4; // be gentle with GitHub's secondary rate limits
 // Short TLDs that are also ordinary words: skip the e-mail-domain search for these
 const EMAIL_SEARCH_SKIP = new Set(['in', 'it', 'us', 'no', 'be', 'my', 'at', 'is', 'do']);
-const WORLD_PAGES = 12; // 240 candidates
 const CACHE_TTL_MS = 6 * 60 * 60 * 1000;
 const DAY_MS = 86_400_000;
 
@@ -81,7 +92,8 @@ async function fetchPages(
   pages: number,
   token: string,
   windows: { halfFrom: string; yearFrom: string; to: string },
-  fetchFn: typeof fetch
+  fetchFn: typeof fetch,
+  ctl: { deadline: number; stop?: () => boolean } = { deadline: Infinity }
 ): Promise<Candidate[]> {
   const out: Candidate[] = [];
   let after: string | null = null;
@@ -89,10 +101,12 @@ async function fetchPages(
   const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
   for (let i = 0; i < pages; i++) {
+    if (Date.now() > ctl.deadline || ctl.stop?.()) break;
     let search: any = null;
     let lastError = 'GitHub GraphQL returned no data';
 
     for (let attempt = 0; attempt < 4 && !search; attempt++) {
+      if (attempt > 0 && Date.now() > ctl.deadline) break;
       const res = await fetchFn('https://api.github.com/graphql', {
         method: 'POST',
         headers: {
@@ -196,6 +210,14 @@ export function belongsToCountry(c: Candidate, country: Country): boolean {
   return locationMatches(c.company, strong) || locationMatches(c.bio, strong);
 }
 
+/** True when the profile location names more than MAX_COUNTRIES_IN_LOCATION countries ("Ghana, Nigeria, UK, USA"). */
+export function mentionsTooManyCountries(location: string | undefined): boolean {
+  if (!location) return false;
+  let n = 0;
+  for (const c of COUNTRIES) if (locationMatches(location, c) && ++n > MAX_COUNTRIES_IN_LOCATION) return true;
+  return false;
+}
+
 export function rankCandidates(
   pool: Candidate[],
   nowMs: number,
@@ -207,7 +229,7 @@ export function rankCandidates(
     if (c.followers < MIN_FOLLOWERS) continue;
     if (new Date(c.createdAt).getTime() > cutoff) continue;
     if (/\[bot\]$/i.test(c.login)) continue;
-    if (!accept(c)) continue;
+    if (!accept(c) || mentionsTooManyCountries(c.location)) continue;
     const prev = unique.get(c.login.toLowerCase());
     unique.set(c.login.toLowerCase(), prev?.emailMatch ? { ...c, emailMatch: true } : c);
   }
@@ -215,7 +237,7 @@ export function rankCandidates(
 
   const build = (key: 'half' | 'year'): LeaderboardEntry[] =>
     eligible
-      .filter((c) => c[key] > 0)
+      .filter((c) => c[key] > 0 && c[key] <= MAX_COMMITS_PER_YEAR) // drop automation-like volumes
       .sort((a, b) => b[key] - a[key] || b.followers - a.followers || a.login.localeCompare(b.login))
       .slice(0, LIST_SIZE)
       .map((c, i) => ({
@@ -252,39 +274,59 @@ async function compute(
     to: new Date(nowMs).toISOString(),
   };
 
-  let pool: Candidate[];
+  const ctl = { deadline: Date.now() + COMPUTE_BUDGET_MS } as { deadline: number; stop?: () => boolean };
+  const baseNoSort = `type:user created:<${createdBefore}`;
+  const bandQuery = (extra: string, band: string) => `${extra} ${baseNoSort} followers:${band} sort:followers-desc`.replace(/\s+/g, ' ').trim();
+
+  type Job = { q: string; pages: number; kind: 'band' | 'term' | 'email' };
+  const jobs: Job[] = [];
   if (country) {
-    const jobs: { q: string; pages: number; email?: boolean }[] = country.terms.map((term, i) => ({
-      q: `location:"${term}" ${base}`,
-      pages: i === 0 ? COUNTRY_PAGES : SECONDARY_PAGES,
-    }));
-    // Accounts with no location set can still be found through a local e-mail domain (e.g. ug.edu.gh)
+    // 1) the ~1000 most-followed accounts whose location names the country (split into follower bands)
+    for (const band of FOLLOWER_BANDS) {
+      jobs.push({ q: bandQuery(`location:"${country.terms[0]}"`, band), pages: BAND_MAX_PAGES, kind: 'band' });
+    }
+    // 2) cities / regions of the country (one page each: the most-followed people there)
+    for (const term of country.terms.slice(1)) {
+      jobs.push({ q: `location:"${term}" ${base}`, pages: SECONDARY_PAGES, kind: 'term' });
+    }
+    // 3) accounts with no location set can still be found through a local e-mail domain (e.g. ug.edu.gh)
     const tld = tldFor(country.code);
     if (!EMAIL_SEARCH_SKIP.has(tld)) {
-      jobs.push({ q: `"${tld}" in:email ${base}`, pages: 2, email: true });
-      jobs.push({ q: `"edu.${tld}" in:email ${base}`, pages: 1, email: true });
-      jobs.push({ q: `"com.${tld}" in:email ${base}`, pages: 1, email: true });
+      jobs.push({ q: `"${tld}" in:email ${base}`, pages: 2, kind: 'email' });
+      jobs.push({ q: `"edu.${tld}" in:email ${base}`, pages: 1, kind: 'email' });
+      jobs.push({ q: `"com.${tld}" in:email ${base}`, pages: 1, kind: 'email' });
     }
-    const batches: Candidate[][] = [];
-    let next = 0;
-    const worker = async () => {
-      while (next < jobs.length) {
-        const job = jobs[next++];
-        try {
-          const got = await fetchPages(job.q, job.pages, token, windows, fetchFn);
-          if (job.email) got.forEach((c) => { c.emailMatch = true; });
-          batches.push(got);
-        } catch (err) {
-          // The main (country-name) search must succeed; extra searches are best-effort
-          if (job === jobs[0]) throw err;
-        }
-      }
-    };
-    await Promise.all(Array.from({ length: Math.min(TERM_CONCURRENCY, jobs.length) }, worker));
-    pool = batches.flat();
   } else {
-    pool = await fetchPages(base, WORLD_PAGES, token, windows, fetchFn);
+    for (const band of FOLLOWER_BANDS) jobs.push({ q: bandQuery('', band), pages: BAND_MAX_PAGES, kind: 'band' });
   }
+
+  let bandCollected = 0;
+  const batches: Candidate[][] = [];
+  let next = 0;
+  let firstError: Error | undefined;
+  const worker = async () => {
+    while (next < jobs.length) {
+      const job = jobs[next++];
+      if (job.kind === 'band' && bandCollected >= POOL_TARGET) continue; // already have the top 1000
+      if (Date.now() > ctl.deadline) return;
+      try {
+        const got = await fetchPages(job.q, job.pages, token, windows, fetchFn, {
+          deadline: ctl.deadline,
+          stop: job.kind === 'band' ? () => bandCollected >= POOL_TARGET : undefined,
+        });
+        if (job.kind === 'email') got.forEach((c) => { c.emailMatch = true; });
+        if (job.kind === 'band') bandCollected += got.length;
+        batches.push(got);
+      } catch (err: any) {
+        // Auth problems are fatal; other failures only lose that slice of the pool
+        if (/401/.test(String(err?.message))) throw err;
+        firstError ??= err;
+      }
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(TERM_CONCURRENCY, jobs.length) }, worker));
+  const pool: Candidate[] = batches.flat();
+  if (pool.length === 0 && firstError) throw firstError;
 
   const ranked = rankCandidates(pool, nowMs, country ? (c) => belongsToCountry(c, country) : undefined);
 
