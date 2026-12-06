@@ -107,7 +107,7 @@ export const LeaderboardsPage: React.FC<LeaderboardsPageProps> = ({ activeTab, o
             Leaderboards · {COUNTRIES.length} countries + worldwide
           </div>
           <h2 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-neutral-900 dark:text-white mb-4">
-            Top 50 GitHub Committers
+            Top GitHub Committers
           </h2>
           <p className="text-sm sm:text-base text-neutral-600 dark:text-neutral-300 leading-relaxed text-balance">
             The most active popular developers, by public commits. Pick a country, or scroll for the worldwide list.
@@ -170,7 +170,7 @@ export const LeaderboardsPage: React.FC<LeaderboardsPageProps> = ({ activeTab, o
         </div>
 
         <p className="mt-10 text-center text-xs text-neutral-500 dark:text-neutral-400 max-w-2xl mx-auto leading-relaxed">
-          GitHub has no country field, so people are placed by their profile location (including cities and regions), a local website or e-mail domain (like .com.gh), or a country named in their bio or company. Accounts with none of these can't be placed.
+          GitHub has no country field, so people are placed by their profile location (including cities and regions), a local website or e-mail domain (like .com.gh), or a country named in their bio or company. Accounts with none of these can't be placed. Like committers.top, each list ranks the ~1,000 most-followed accounts of a place, and leaves out automation-like volumes (over 7,500 commits a year) and profiles that list many countries.
           Commit counts are public contributions from GitHub; lists refresh every few hours.
         </p>
       </div>
