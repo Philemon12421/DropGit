@@ -36,11 +36,12 @@ export const LeaderboardList: React.FC<LeaderboardListProps> = ({
           {shown.map((e) => (
             <li
               key={e.login}
-              className="rounded-xl bg-black/[0.035] dark:bg-white/[0.04] border border-black/5 dark:border-white/5 hover:border-black/15 dark:hover:border-white/15 transition-colors p-2.5 sm:p-3"
+              className="rounded-xl bg-black/[0.035] dark:bg-white/[0.04] border border-black/5 dark:border-white/5 hover:border-black/15 dark:hover:border-white/15 transition-colors p-3"
             >
+              {/* Line 1: who + how many commits */}
               <div className="flex items-center gap-3">
                 <span
-                  className={`w-7 h-7 shrink-0 rounded-lg text-xs font-extrabold flex items-center justify-center ${
+                  className={`w-8 h-8 shrink-0 rounded-lg text-xs font-extrabold flex items-center justify-center ${
                     e.rank <= 3 ? MEDAL[e.rank - 1] : 'bg-black/5 dark:bg-white/10 text-neutral-600 dark:text-neutral-300'
                   }`}
                 >
@@ -50,60 +51,68 @@ export const LeaderboardList: React.FC<LeaderboardListProps> = ({
                   src={`${e.avatarUrl}${e.avatarUrl.includes('?') ? '&' : '?'}s=96`}
                   alt=""
                   loading="lazy"
-                  width={40}
-                  height={40}
-                  className="w-10 h-10 rounded-xl object-cover ring-1 ring-black/10 dark:ring-white/15 shrink-0"
+                  width={44}
+                  height={44}
+                  className="w-11 h-11 rounded-xl object-cover ring-1 ring-black/10 dark:ring-white/15 shrink-0 bg-black/5 dark:bg-white/10"
                 />
                 <div className="min-w-0 flex-1">
                   <button
                     type="button"
                     onClick={() => onInspect(e.login)}
-                    className="block max-w-full text-left text-sm font-bold text-neutral-900 dark:text-white truncate hover:underline"
+                    className="block max-w-full text-left text-sm sm:text-[15px] font-bold leading-tight text-neutral-900 dark:text-white line-clamp-2 break-words hover:underline"
                     title={`Inspect @${e.login}`}
                   >
                     {e.name}
                   </button>
-                  <div className="flex items-center gap-x-2 gap-y-0.5 flex-wrap text-[11px] text-neutral-500 dark:text-neutral-400">
-                    <span className="font-mono">@{e.login}</span>
-                    {e.location && (
-                      <span className="inline-flex items-center gap-0.5 min-w-0">
-                        <MapPin className="w-3 h-3 shrink-0" />
-                        <span className="truncate max-w-[140px] sm:max-w-[220px]">{e.location}</span>
-                      </span>
-                    )}
-                  </div>
+                  <div className="mt-0.5 text-xs font-mono text-neutral-500 dark:text-neutral-400 truncate">@{e.login}</div>
                 </div>
-                <div className="text-right shrink-0">
-                  <div className="inline-flex items-center gap-1 text-sm font-extrabold text-neutral-900 dark:text-white">
-                    <GitCommitHorizontal className="w-4 h-4 text-emerald-500" />
+                <div className="text-right shrink-0 pl-1">
+                  <div className="text-base sm:text-lg font-extrabold leading-none text-neutral-900 dark:text-white tabular-nums">
                     {e.commits.toLocaleString()}
                   </div>
-                  <div className="inline-flex items-center gap-1 text-[11px] text-neutral-500 dark:text-neutral-400">
-                    <Users className="w-3 h-3" />
-                    {e.followers.toLocaleString()}
+                  <div className="mt-1 text-[10px] font-semibold uppercase tracking-wide text-emerald-600 dark:text-emerald-400">
+                    commits
                   </div>
                 </div>
               </div>
 
-              <div className="mt-2 pl-10 sm:pl-10 flex items-center gap-3">
-                <div className="flex-1 h-1.5 rounded-full bg-black/5 dark:bg-white/10 overflow-hidden" aria-hidden="true">
-                  <div className="h-full rounded-full bg-emerald-500" style={{ width: `${Math.max(4, (e.commits / max) * 100)}%` }} />
+              {/* Activity bar */}
+              <div className="mt-3 h-1.5 rounded-full bg-black/5 dark:bg-white/10 overflow-hidden" aria-hidden="true">
+                <div className="h-full rounded-full bg-emerald-500" style={{ width: `${Math.max(4, (e.commits / max) * 100)}%` }} />
+              </div>
+
+              {/* Line 2: details + actions */}
+              <div className="mt-3 flex items-center justify-between gap-x-3 gap-y-2 flex-wrap">
+                <div className="flex items-center gap-x-3 gap-y-1 flex-wrap min-w-0 text-xs text-neutral-600 dark:text-neutral-300">
+                  <span className="inline-flex items-center gap-1 shrink-0">
+                    <Users className="w-3.5 h-3.5 text-neutral-400" />
+                    <span className="font-semibold tabular-nums">{e.followers.toLocaleString()}</span>
+                    <span className="text-neutral-400">followers</span>
+                  </span>
+                  {e.location && (
+                    <span className="inline-flex items-center gap-1 min-w-0">
+                      <MapPin className="w-3.5 h-3.5 shrink-0 text-neutral-400" />
+                      <span className="truncate max-w-[180px] sm:max-w-[240px]">{e.location}</span>
+                    </span>
+                  )}
                 </div>
-                <a
-                  href={e.htmlUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 text-[11px] font-semibold text-neutral-700 dark:text-neutral-300 hover:underline whitespace-nowrap py-1"
-                >
-                  Profile <ExternalLink className="w-3 h-3" />
-                </a>
-                <button
-                  type="button"
-                  onClick={() => onRecap(e.login)}
-                  className="inline-flex items-center gap-1 text-[11px] font-semibold text-neutral-700 dark:text-neutral-300 hover:underline whitespace-nowrap py-1"
-                >
-                  <Clapperboard className="w-3 h-3" /> Recap
-                </button>
+                <div className="flex items-center gap-2 shrink-0">
+                  <a
+                    href={e.htmlUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 px-3 min-h-[34px] text-xs font-semibold rounded-lg border border-black/10 dark:border-white/15 text-neutral-800 dark:text-neutral-200 hover:bg-black/5 dark:hover:bg-white/10 transition-colors"
+                  >
+                    Profile <ExternalLink className="w-3 h-3" />
+                  </a>
+                  <button
+                    type="button"
+                    onClick={() => onRecap(e.login)}
+                    className="inline-flex items-center gap-1.5 px-3 min-h-[34px] text-xs font-semibold rounded-lg border border-black/10 dark:border-white/15 text-neutral-800 dark:text-neutral-200 hover:bg-black/5 dark:hover:bg-white/10 transition-colors"
+                  >
+                    <Clapperboard className="w-3 h-3" /> Recap
+                  </button>
+                </div>
               </div>
             </li>
           ))}
