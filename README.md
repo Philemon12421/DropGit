@@ -22,7 +22,7 @@
   - Top starred repositories with 1-click "Extract with DropGit" button to download or explore directly.
 - **Nearby Usernames**: every username check also lists the 20 accounts whose handles are closest to it.
 - **DropGit Recap (Year in Review)**: enter a GitHub username and get swipeable slides (contributions, streaks, busiest month, weekly rhythm, languages, top repos, PRs). Save a slide as PNG, download all as a ZIP, or share via the Web Share sheet or a `/?recap=<user>&year=<yyyy>` link. Mobile-first.
-- **Leaderboards**: up to 256 top committers for 67 countries (Ghana and Nigeria featured first) plus worldwide, each for the last 6 and last 12 months. Criteria: 10+ followers and an account at least 2 years old. **Requires `GITHUB_TOKEN`** (commit counts use GitHub's GraphQL API). Results are cached for 6 hours.
+- **Leaderboards**: up to 100 top committers for 67 countries (Ghana and Nigeria featured first) plus worldwide, each for the last 6 and last 12 months. Entry requirement: 3,000+ public commits in the last 12 months (1,500+ for the 6-month list), no follower or account-age rule. **Requires `GITHUB_TOKEN`** (commit counts use GitHub's GraphQL API). Results are cached for 6 hours.
 - **Live Link Preview**: paste any URL for a clean preview card and a live, device-sized frame (falls back to a snapshot for sites that block embedding).
 - **Progressive Web App (PWA)**:
   - Installable directly to desktop or mobile home screens.
