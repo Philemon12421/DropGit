@@ -66,6 +66,7 @@ const ScopeSection: React.FC<ScopeSectionProps> = ({ heading, scope, onInspect, 
       {!loading && data?.success && (
         <div className="grid grid-cols-1 xl:grid-cols-2 gap-4 sm:gap-6 items-start">
           <LeaderboardList
+            idPrefix={`${data.scope || "lb"}-half`}
             title="Half year"
             subtitle={`Last 6 months · ${fmtDate(data.windows?.half.from)} – ${fmtDate(data.windows?.half.to)}`}
             entries={data.half || []}
@@ -73,6 +74,7 @@ const ScopeSection: React.FC<ScopeSectionProps> = ({ heading, scope, onInspect, 
             onRecap={onRecap}
           />
           <LeaderboardList
+            idPrefix={`${data.scope || "lb"}-year`}
             title="Full year"
             subtitle={`Last 12 months · ${fmtDate(data.windows?.year.from)} – ${fmtDate(data.windows?.year.to)}`}
             entries={data.year || []}
