@@ -8,10 +8,32 @@ export interface Country {
   terms: string[];
 }
 
+/** Country-code top-level domain used to recognise local websites and e-mail addresses (e.g. "gh"). */
+export function tldFor(code: string): string {
+  const c = code.toLowerCase();
+  return c === 'gb' ? 'uk' : c;
+}
+
 export const COUNTRIES: Country[] = [
   // Featured first
-  { code: 'GH', name: 'Ghana', terms: ['Ghana', 'Accra', 'Kumasi'] },
-  { code: 'NG', name: 'Nigeria', terms: ['Nigeria', 'Lagos', 'Abuja'] },
+  {
+    code: 'GH',
+    name: 'Ghana',
+    terms: [
+      'Ghana', 'Accra', 'Kumasi', 'Tema', 'Takoradi', 'Tamale', 'Cape Coast', 'Sunyani', 'Koforidua', 'Ho, Volta',
+      'Kasoa', 'Madina', 'Legon', 'Osu', 'Spintex', 'East Legon', 'Adenta', 'Teshie', 'Winneba', 'Obuasi', 'Bolgatanga',
+      'Wa, Upper West', 'Greater Accra', 'Ashanti', 'Volta Region', 'Bono Region', 'Upper East', 'Upper West', 'GH',
+    ],
+  },
+  {
+    code: 'NG',
+    name: 'Nigeria',
+    terms: [
+      'Nigeria', 'Lagos', 'Abuja', 'Ibadan', 'Port Harcourt', 'Kano', 'Kaduna', 'Enugu', 'Benin City', 'Owerri',
+      'Abeokuta', 'Ogun', 'Oyo State', 'Ilorin', 'Jos, Plateau', 'Warri', 'Uyo', 'Akure', 'Lekki', 'Ikeja', 'Yaba', 'Surulere',
+      'Anambra', 'Delta State', 'Rivers State', 'Imo State', 'Osun', 'Ondo', 'Edo State', 'Plateau State', 'NG',
+    ],
+  },
 
   // Africa
   { code: 'KE', name: 'Kenya', terms: ['Kenya', 'Nairobi'] },
