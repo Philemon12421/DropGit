@@ -15,10 +15,13 @@ import type { LeaderboardEntry, LeaderboardResponse } from '../../src/types/inde
 export const MIN_FOLLOWERS = 10;
 export const MIN_ACCOUNT_AGE_YEARS = 2;
 export const LIST_SIZE = 50;
-const PAGE_SIZE = 50;
-const COUNTRY_PAGES = 4; // 200 candidates for the primary term
-const SECONDARY_PAGES = 1;
-const WORLD_PAGES = 6; // 300 candidates
+// GitHub's GraphQL API answers 502 when one request asks for commit history of too many users,
+// so we ask for small pages, retry, and shrink the page on failure.
+const PAGE_SIZE = 20;
+const MIN_PAGE_SIZE = 8;
+const COUNTRY_PAGES = 8; // 160 candidates for the primary term
+const SECONDARY_PAGES = 2;
+const WORLD_PAGES = 12; // 240 candidates
 const CACHE_TTL_MS = 6 * 60 * 60 * 1000;
 const DAY_MS = 86_400_000;
 
@@ -38,8 +41,8 @@ const cache = new Map<string, { at: number; data: LeaderboardResponse }>();
 const inflight = new Map<string, Promise<LeaderboardResponse>>();
 
 const QUERY = /* GraphQL */ `
-  query Leaderboard($q: String!, $after: String, $halfFrom: DateTime!, $yearFrom: DateTime!, $to: DateTime!) {
-    search(query: $q, type: USER, first: ${PAGE_SIZE}, after: $after) {
+  query Leaderboard($q: String!, $first: Int!, $after: String, $halfFrom: DateTime!, $yearFrom: DateTime!, $to: DateTime!) {
+    search(query: $q, type: USER, first: $first, after: $after) {
       pageInfo { hasNextPage endCursor }
       nodes {
         ... on User {
@@ -71,22 +74,51 @@ async function fetchPages(
 ): Promise<Candidate[]> {
   const out: Candidate[] = [];
   let after: string | null = null;
+  let size = PAGE_SIZE;
+  const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
   for (let i = 0; i < pages; i++) {
-    const res = await fetchFn('https://api.github.com/graphql', {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${token}`,
-        'Content-Type': 'application/json',
-        'User-Agent': 'DropGit-Leaderboards',
-      },
-      body: JSON.stringify({ query: QUERY, variables: { q: searchQuery, after, ...windows } }),
-    });
-    if (!res.ok) throw new Error(`GitHub GraphQL responded with HTTP ${res.status}`);
-    const json: any = await res.json();
-    const search = json?.data?.search;
+    let search: any = null;
+    let lastError = 'GitHub GraphQL returned no data';
+
+    for (let attempt = 0; attempt < 4 && !search; attempt++) {
+      const res = await fetchFn('https://api.github.com/graphql', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${token}`,
+          'Content-Type': 'application/json',
+          'User-Agent': 'DropGit-Leaderboards',
+        },
+        body: JSON.stringify({ query: QUERY, variables: { q: searchQuery, first: size, after, ...windows } }),
+      });
+
+      if (res.status === 401) throw new Error('GITHUB_TOKEN was rejected by GitHub (401). Create a new token and update it.');
+      if ([502, 503, 504, 403, 429].includes(res.status)) {
+        lastError = `GitHub GraphQL responded with HTTP ${res.status}`;
+        size = Math.max(MIN_PAGE_SIZE, Math.floor(size / 2)); // lighter request next time
+        await sleep(500 * (attempt + 1));
+        continue;
+      }
+      if (!res.ok) throw new Error(`GitHub GraphQL responded with HTTP ${res.status}`);
+
+      const json: any = await res.json();
+      if (json?.data?.search) {
+        search = json.data.search;
+      } else {
+        lastError = json?.errors?.[0]?.message || lastError;
+        if (/timeout|resource|something went wrong/i.test(lastError)) {
+          size = Math.max(MIN_PAGE_SIZE, Math.floor(size / 2));
+          await sleep(500 * (attempt + 1));
+          continue;
+        }
+        throw new Error(lastError);
+      }
+    }
+
     if (!search) {
-      throw new Error(json?.errors?.[0]?.message || 'GitHub GraphQL returned no data');
+      // Keep what we already have rather than failing the whole board
+      if (out.length > 0) break;
+      throw new Error(lastError);
     }
     for (const n of search.nodes || []) {
       if (!n || !n.login) continue; // organizations / non-user nodes come back as {}
