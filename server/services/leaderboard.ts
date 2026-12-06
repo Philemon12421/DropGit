@@ -37,7 +37,8 @@ type Candidate = {
   bio?: string;
   company?: string;
   website?: string;
-  email?: string;
+  /** Set when GitHub's own search matched a local e-mail domain (the e-mail itself needs a token scope we don't ask for). */
+  emailMatch?: boolean;
   followers: number;
   createdAt: string;
   half: number;
@@ -61,7 +62,6 @@ const QUERY = /* GraphQL */ `
           bio
           company
           websiteUrl
-          email
           createdAt
           followers { totalCount }
           half: contributionsCollection(from: $halfFrom, to: $to) { totalCommitContributions }
@@ -142,7 +142,6 @@ async function fetchPages(
         bio: n.bio || undefined,
         company: n.company || undefined,
         website: n.websiteUrl || undefined,
-        email: n.email || undefined,
         followers: n.followers?.totalCount ?? 0,
         createdAt: n.createdAt,
         half: n.half?.totalCommitContributions ?? 0,
@@ -191,7 +190,7 @@ export function belongsToCountry(c: Candidate, country: Country): boolean {
   if (locationMatches(c.location, country)) return true;
   const tld = tldFor(country.code);
   if (hostEndsWithTld(websiteHost(c.website), tld)) return true;
-  if (c.email && hostEndsWithTld(c.email.split('@')[1], tld)) return true;
+  if (c.emailMatch) return true;
   // bio / company: only the country name and its first few (best-known) terms, to limit false positives
   const strong: Country = { ...country, terms: country.terms.slice(0, 4) };
   return locationMatches(c.company, strong) || locationMatches(c.bio, strong);
@@ -209,7 +208,8 @@ export function rankCandidates(
     if (new Date(c.createdAt).getTime() > cutoff) continue;
     if (/\[bot\]$/i.test(c.login)) continue;
     if (!accept(c)) continue;
-    unique.set(c.login.toLowerCase(), c);
+    const prev = unique.get(c.login.toLowerCase());
+    unique.set(c.login.toLowerCase(), prev?.emailMatch ? { ...c, emailMatch: true } : c);
   }
   const eligible = [...unique.values()];
 
@@ -254,16 +254,16 @@ async function compute(
 
   let pool: Candidate[];
   if (country) {
-    const jobs: { q: string; pages: number }[] = country.terms.map((term, i) => ({
+    const jobs: { q: string; pages: number; email?: boolean }[] = country.terms.map((term, i) => ({
       q: `location:"${term}" ${base}`,
       pages: i === 0 ? COUNTRY_PAGES : SECONDARY_PAGES,
     }));
     // Accounts with no location set can still be found through a local e-mail domain (e.g. ug.edu.gh)
     const tld = tldFor(country.code);
     if (!EMAIL_SEARCH_SKIP.has(tld)) {
-      jobs.push({ q: `"${tld}" in:email ${base}`, pages: 2 });
-      jobs.push({ q: `"edu.${tld}" in:email ${base}`, pages: 1 });
-      jobs.push({ q: `"com.${tld}" in:email ${base}`, pages: 1 });
+      jobs.push({ q: `"${tld}" in:email ${base}`, pages: 2, email: true });
+      jobs.push({ q: `"edu.${tld}" in:email ${base}`, pages: 1, email: true });
+      jobs.push({ q: `"com.${tld}" in:email ${base}`, pages: 1, email: true });
     }
     const batches: Candidate[][] = [];
     let next = 0;
@@ -271,7 +271,9 @@ async function compute(
       while (next < jobs.length) {
         const job = jobs[next++];
         try {
-          batches.push(await fetchPages(job.q, job.pages, token, windows, fetchFn));
+          const got = await fetchPages(job.q, job.pages, token, windows, fetchFn);
+          if (job.email) got.forEach((c) => { c.emailMatch = true; });
+          batches.push(got);
         } catch (err) {
           // The main (country-name) search must succeed; extra searches are best-effort
           if (job === jobs[0]) throw err;
