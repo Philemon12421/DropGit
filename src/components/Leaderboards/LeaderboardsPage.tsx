@@ -168,7 +168,7 @@ export const LeaderboardsPage: React.FC<LeaderboardsPageProps> = ({ activeTab, o
         </div>
 
         <p className="mt-10 text-center text-xs text-neutral-500 dark:text-neutral-400 max-w-2xl mx-auto leading-relaxed">
-          Countries come from the free-text location on each public profile, so people who leave it blank aren't listed.
+          GitHub has no country field, so people are placed by their profile location (including cities and regions), a local website or e-mail domain (like .com.gh), or a country named in their bio or company. Accounts with none of these can't be placed.
           Commit counts are public contributions from GitHub; lists refresh every few hours.
         </p>
       </div>
