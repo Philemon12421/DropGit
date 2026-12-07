@@ -3,6 +3,7 @@ import { Search, Clipboard, X, Download, Loader2, GitBranch, FolderGit2, FileTex
 import { detectUrlPlatform, cleanUrl } from '../utils/format.ts';
 import { ToolTabs } from './ToolTabs.tsx';
 import type { AppTab } from '../types/index.ts';
+import { PrivateAccessChip, PrivateAccessModal } from './PrivateAccess.tsx';
 
 interface HeroProps {
   onAnalyze: (url: string, autoDownloadZip?: boolean) => void;
@@ -22,6 +23,7 @@ export const Hero: React.FC<HeroProps> = ({
   const [url, setUrl] = useState(initialUrl);
   const [pasted, setPasted] = useState(false);
   const [isDragOver, setIsDragOver] = useState(false);
+  const [privateOpen, setPrivateOpen] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
 
   const detectedPlatform = detectUrlPlatform(url);
@@ -216,13 +218,15 @@ export const Hero: React.FC<HeroProps> = ({
               )}
             </div>
 
-            <div className="hidden sm:block text-neutral-400 dark:text-neutral-500">
-              Drop any link or press Enter
+            <div className="flex items-center gap-3">
+              <PrivateAccessChip onClick={() => setPrivateOpen(true)} />
+              <span className="hidden sm:block text-neutral-400 dark:text-neutral-500">Drop any link or press Enter</span>
             </div>
           </div>
         </div>
 
       </div>
+      <PrivateAccessModal isOpen={privateOpen} onClose={() => setPrivateOpen(false)} />
     </section>
   );
 };
