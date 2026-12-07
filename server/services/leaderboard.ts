@@ -19,7 +19,7 @@ export const LIST_SIZE = 100;
 export const MIN_YEAR_COMMITS = 3000;
 // Anti-automation caps per window (the same limits committers.top uses for its Commits tab):
 // accounts above them are left off that list.
-export const MAX_COMMITS_PER_YEAR = 7500;
+export const MAX_COMMITS_PER_YEAR = 10000; // same ceiling committers.top uses for contributions
 // Accounts that list many places ("Ghana, Nigeria, UK, USA") are not placed anywhere.
 export const MAX_COUNTRIES_IN_LOCATION = 2;
 // Candidate pool: like committers.top we take the ~1000 most-followed accounts of a place
@@ -78,8 +78,8 @@ const QUERY = /* GraphQL */ `
           websiteUrl
           createdAt
           followers { totalCount }
-          half: contributionsCollection(from: $halfFrom, to: $to) { totalCommitContributions }
-          year: contributionsCollection(from: $yearFrom, to: $to) { totalCommitContributions }
+          half: contributionsCollection(from: $halfFrom, to: $to) { contributionCalendar { totalContributions } }
+          year: contributionsCollection(from: $yearFrom, to: $to) { contributionCalendar { totalContributions } }
         }
       }
     }
@@ -185,8 +185,8 @@ async function fetchPages(
         website: n.websiteUrl || undefined,
         followers: n.followers?.totalCount ?? 0,
         createdAt: n.createdAt,
-        half: n.half?.totalCommitContributions ?? 0,
-        year: n.year?.totalCommitContributions ?? 0,
+        half: n.half?.contributionCalendar?.totalContributions ?? 0,
+        year: n.year?.contributionCalendar?.totalContributions ?? 0,
       });
     }
     if (!search.pageInfo?.hasNextPage) break;
@@ -208,7 +208,7 @@ async function fetchCommitBatch(
   const run = async (group: string[], depth: number): Promise<void> => {
     if (group.length === 0 || Date.now() > deadline) return;
     const body = `query($from:DateTime!,$to:DateTime!){${group
-      .map((l, i) => `u${i}:user(login:"${l}"){contributionsCollection(from:$from,to:$to){totalCommitContributions}}`)
+      .map((l, i) => `u${i}:user(login:"${l}"){contributionsCollection(from:$from,to:$to){contributionCalendar{totalContributions}}}`)
       .join(' ')}}`;
     let res: Response;
     try {
@@ -225,7 +225,7 @@ async function fetchCommitBatch(
     if (res.ok) json = await res.json().catch(() => null);
     if (json?.data) {
       group.forEach((l, i) => {
-        const n = json.data[`u${i}`]?.contributionsCollection?.totalCommitContributions;
+        const n = json.data[`u${i}`]?.contributionsCollection?.contributionCalendar?.totalContributions;
         if (typeof n === 'number') result.set(l.toLowerCase(), n);
       });
       return;
@@ -538,7 +538,7 @@ export function checkUser(scopeRaw: string, loginRaw: string) {
     followers: c.followers,
     yearCommits: c.year,
     halfCommits: c.half,
-    reason: c.year >= MIN_YEAR_COMMITS ? 'Qualifies (3,000+ commits in 12 months).' : `Only ${c.year} public commits in the last 12 months (needs ${MIN_YEAR_COMMITS}).`,
+    reason: c.year >= MIN_YEAR_COMMITS ? 'Qualifies (3,000+ contributions in 12 months).' : `Only ${c.year} contributions in the last 12 months (needs ${MIN_YEAR_COMMITS}).`,
   };
 }
 
@@ -551,8 +551,8 @@ const RANK_QUERY = /* GraphQL */ `
     user(login: $login) {
       login name avatarUrl url location bio company websiteUrl createdAt
       followers { totalCount }
-      half: contributionsCollection(from: $halfFrom, to: $to) { totalCommitContributions }
-      year: contributionsCollection(from: $yearFrom, to: $to) { totalCommitContributions }
+      half: contributionsCollection(from: $halfFrom, to: $to) { contributionCalendar { totalContributions } }
+      year: contributionsCollection(from: $yearFrom, to: $to) { contributionCalendar { totalContributions } }
     }
   }
 `;
@@ -615,7 +615,7 @@ export async function getUserRank(
     login: u.login, name: u.name || u.login, avatarUrl: u.avatarUrl, htmlUrl: u.url,
     location: u.location || undefined, bio: u.bio || undefined, company: u.company || undefined, website: u.websiteUrl || undefined,
     followers: u.followers?.totalCount ?? 0, createdAt: u.createdAt,
-    half: u.half?.totalCommitContributions ?? 0, year: u.year?.totalCommitContributions ?? 0,
+    half: u.half?.contributionCalendar?.totalContributions ?? 0, year: u.year?.contributionCalendar?.totalContributions ?? 0,
   };
 
   // Country: the one the visitor picked, otherwise detected from the profile
@@ -637,8 +637,8 @@ export async function getUserRank(
     reason: eligible
       ? null
       : cand.year > MAX_COMMITS_PER_YEAR
-        ? 'Your public commit volume looks automated (over 7,500 a year), so it is left out of the lists.'
-        : `You need ${MIN_YEAR_COMMITS - cand.year} more public commits in the last 12 months to be listed.`,
+        ? 'Your contribution volume looks automated (over 10,000 a year), so it is left out of the lists.'
+        : `You need ${MIN_YEAR_COMMITS - cand.year} more contributions in the last 12 months to be listed.`,
     year: mk('year'),
     half: mk('half'),
     generatedAt: new Date(nowMs).toISOString(),
