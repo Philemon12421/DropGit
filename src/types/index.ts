@@ -258,6 +258,7 @@ export interface LeaderboardResponse {
   windows?: { half: { from: string; to: string }; year: { from: string; to: string } };
   criteria?: { minFollowers: number; minAccountAgeYears: number };
   poolSize?: number;
+  diag?: { profilesScanned: number; inCountry: number; commitCountsLoaded: number; reachedBar: number; ranOutOfTime: boolean; elapsedMs: number };
   half?: LeaderboardEntry[];
   year?: LeaderboardEntry[];
 }
