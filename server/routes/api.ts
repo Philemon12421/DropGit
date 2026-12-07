@@ -7,7 +7,7 @@ import { analyzeDirectFile } from '../services/directUrl.ts';
 import { createZipFromFiles, type FileToZip } from '../services/archiver.ts';
 import { findNearbyUsers } from '../../src/services/nearbyUsers.ts';
 import { fetchRecapRawData } from '../../src/services/recapData.ts';
-import { checkUser, getLeaderboard, listCountries } from '../services/leaderboard.ts';
+import { checkUser, getLeaderboard, getUserRank, listCountries } from '../services/leaderboard.ts';
 import { buildLinkPreview } from '../services/linkPreview.ts';
 
 export const apiRouter = Router();
@@ -497,6 +497,22 @@ apiRouter.get('/leaderboard', async (req: Request, res: Response) => {
       return;
     }
     res.status(data.code === 'NO_TOKEN' ? 503 : data.code === 'BAD_REQUEST' ? 400 : 502).json(data);
+  } catch (err: any) {
+    res.status(500).json({ success: false, code: 'UPSTREAM', error: err.message });
+  }
+});
+
+// "Your rank": /api/rank?user=<login>&scope=<country code | auto | world>
+apiRouter.get('/rank', async (req: Request, res: Response) => {
+  try {
+    const out = await getUserRank(String(req.query.user || ''), String(req.query.scope || 'auto'), { token: process.env.GITHUB_TOKEN });
+    if (out.success) {
+      res.setHeader('Cache-Control', 'public, s-maxage=600, stale-while-revalidate=3600');
+      res.json(out);
+      return;
+    }
+    const status = out.code === 'BAD_REQUEST' ? 400 : out.code === 'NOT_FOUND' ? 404 : out.code === 'NO_TOKEN' ? 503 : 502;
+    res.status(status).json(out);
   } catch (err: any) {
     res.status(500).json({ success: false, code: 'UPSTREAM', error: err.message });
   }
