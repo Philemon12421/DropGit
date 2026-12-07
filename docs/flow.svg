@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="780" height="150" viewBox="0 0 780 150" role="img" aria-label="Paste a link, choose files, get a ZIP">
+  <title>Paste a link, choose files, get a ZIP</title>
+  <g font-family="system-ui,-apple-system,'Segoe UI',Roboto,sans-serif">
+    <!-- connectors -->
+    <path d="M232 75H274" stroke="#FFFFFF" stroke-opacity=".28" stroke-width="2" stroke-dasharray="4 5"/>
+    <path d="M506 75H548" stroke="#FFFFFF" stroke-opacity=".28" stroke-width="2" stroke-dasharray="4 5"/>
+
+    <g>
+      <rect x="20" y="25" width="212" height="100" rx="20" fill="#0E1015"/>
+      <rect x="20.5" y="25.5" width="211" height="99" rx="19.5" fill="none" stroke="#FFFFFF" stroke-opacity=".14"/>
+      <text x="44" y="62" fill="#34D399" font-size="13" font-weight="700" letter-spacing="1.5">STEP 1</text>
+      <text x="44" y="90" fill="#FFFFFF" font-size="21" font-weight="800">Paste a link</text>
+      <text x="44" y="110" fill="#A3A3A3" font-size="13">repo, folder or file URL</text>
+    </g>
+    <g>
+      <rect x="274" y="25" width="232" height="100" rx="20" fill="#0E1015"/>
+      <rect x="274.5" y="25.5" width="231" height="99" rx="19.5" fill="none" stroke="#FFFFFF" stroke-opacity=".14"/>
+      <text x="298" y="62" fill="#34D399" font-size="13" font-weight="700" letter-spacing="1.5">STEP 2</text>
+      <text x="298" y="90" fill="#FFFFFF" font-size="21" font-weight="800">Choose files</text>
+      <text x="298" y="110" fill="#A3A3A3" font-size="13">tick only what you need</text>
+    </g>
+    <g>
+      <rect x="548" y="25" width="212" height="100" rx="20" fill="#0E1015"/>
+      <rect x="548.5" y="25.5" width="211" height="99" rx="19.5" fill="none" stroke="#FFFFFF" stroke-opacity=".14"/>
+      <text x="572" y="62" fill="#34D399" font-size="13" font-weight="700" letter-spacing="1.5">STEP 3</text>
+      <text x="572" y="90" fill="#FFFFFF" font-size="21" font-weight="800">Get your ZIP</text>
+      <text x="572" y="110" fill="#A3A3A3" font-size="13">no Git, no sign-in</text>
+    </g>
+
+    <rect x="20.5" y="25.5" width="211" height="99" rx="19.5" fill="none" stroke="#34D399" stroke-width="2" opacity="0">
+      <animate attributeName="opacity" values="1;1;0;0;1" keyTimes="0;.28;.34;.94;1" dur="6s" repeatCount="indefinite"/>
+    </rect>
+    <rect x="274.5" y="25.5" width="231" height="99" rx="19.5" fill="none" stroke="#34D399" stroke-width="2" opacity="0">
+      <animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0;.28;.34;.62;.68;1" dur="6s" repeatCount="indefinite"/>
+    </rect>
+    <rect x="548.5" y="25.5" width="211" height="99" rx="19.5" fill="none" stroke="#34D399" stroke-width="2" opacity="0">
+      <animate attributeName="opacity" values="0;0;1;1;0" keyTimes="0;.62;.68;.94;1" dur="6s" repeatCount="indefinite"/>
+    </rect>
+
+    <!-- dots travel across the gaps between the cards -->
+    <circle r="5" fill="#34D399" cy="75" cx="232" opacity="0">
+      <animate attributeName="cx" values="232;274;274" keyTimes="0;.12;1" dur="6s" repeatCount="indefinite"/>
+      <animate attributeName="opacity" values="0;1;1;0;0" keyTimes="0;.02;.1;.13;1" dur="6s" repeatCount="indefinite"/>
+    </circle>
+    <circle r="5" fill="#34D399" cy="75" cx="506" opacity="0">
+      <animate attributeName="cx" values="506;506;548;548" keyTimes="0;.5;.62;1" dur="6s" repeatCount="indefinite"/>
+      <animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0;.5;.52;.6;.63;1" dur="6s" repeatCount="indefinite"/>
+    </circle>
+  </g>
+</svg>
