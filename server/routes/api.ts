@@ -477,6 +477,10 @@ apiRouter.get('/recap-data', async (req: Request, res: Response) => {
 
 // Top-50 committers per country (scope = ISO code) or worldwide (scope = world)
 apiRouter.get('/leaderboard', async (req: Request, res: Response) => {
+  if (req.query.rank) {
+    await rankHandler(String(req.query.rank), String(req.query.scope || 'auto'), res);
+    return;
+  }
   try {
     const scope = String(req.query.scope || 'GH');
     if (!/^[A-Za-z]{2,5}$/.test(scope)) {
@@ -503,9 +507,10 @@ apiRouter.get('/leaderboard', async (req: Request, res: Response) => {
 });
 
 // "Your rank": /api/rank?user=<login>&scope=<country code | auto | world>
-apiRouter.get('/rank', async (req: Request, res: Response) => {
+// (also reachable as /api/leaderboard?rank=<login>, which already has its own Vercel function file)
+async function rankHandler(userRaw: string, scopeRaw: string, res: Response) {
   try {
-    const out = await getUserRank(String(req.query.user || ''), String(req.query.scope || 'auto'), { token: process.env.GITHUB_TOKEN });
+    const out = await getUserRank(userRaw, scopeRaw || 'auto', { token: process.env.GITHUB_TOKEN });
     if (out.success) {
       res.setHeader('Cache-Control', 'public, s-maxage=600, stale-while-revalidate=3600');
       res.json(out);
@@ -516,7 +521,8 @@ apiRouter.get('/rank', async (req: Request, res: Response) => {
   } catch (err: any) {
     res.status(500).json({ success: false, code: 'UPSTREAM', error: err.message });
   }
-});
+}
+apiRouter.get('/rank', (req: Request, res: Response) => rankHandler(String(req.query.user || ''), String(req.query.scope || 'auto'), res));
 
 apiRouter.get('/leaderboard/countries', (_req: Request, res: Response) => {
   res.setHeader('Cache-Control', 'public, max-age=86400');
