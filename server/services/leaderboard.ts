@@ -17,7 +17,6 @@ export const MIN_ACCOUNT_AGE_YEARS = 0; // no account-age requirement
 export const LIST_SIZE = 100;
 // The only entry requirement: enough public commits in the window. Below it you are not listed.
 export const MIN_YEAR_COMMITS = 3000;
-export const MIN_HALF_COMMITS = 1500; // half of the yearly bar for the 6-month list
 // Anti-automation caps per window (the same limits committers.top uses for its Commits tab):
 // accounts above them are left off that list.
 export const MAX_COMMITS_PER_YEAR = 7500;
@@ -25,12 +24,12 @@ export const MAX_COMMITS_PER_YEAR = 7500;
 export const MAX_COUNTRIES_IN_LOCATION = 2;
 // Candidate pool: like committers.top we take the ~1000 most-followed accounts of a place
 // and re-rank them by commits (GitHub cannot sort users by commits).
-const POOL_TARGET = 3000;
-const BAND_MAX_PAGES = 50; // 50 x PAGE_SIZE = GitHub search's 1000-result ceiling per query
+const POOL_TARGET = 4000; // profiles scanned; commit counts are then fetched for the local ones
+const BAND_MAX_PAGES = 10; // 10 x 100 = GitHub search's 1000-result ceiling per query
 // Follower bands, richest first. GitHub search pages are sequential, so splitting the pool
 // into bands lets several bands load at once.
 const FOLLOWER_BANDS = ['>=2000', '1000..1999', '500..999', '250..499', '150..249', '100..149', '75..99', '50..74', '40..49', '30..39', '24..29', '20..23', '15..19', '10..14', '7..9', '4..6', '2..3', '1', '0'];
-const COMPUTE_BUDGET_MS = 48_000; // stay inside the serverless time limit and return what we have
+const COMPUTE_BUDGET_MS = 50_000; // stay inside the serverless time limit and return what we have
 // GitHub's GraphQL API answers 502 when one request asks for commit history of too many users,
 // so we ask for small pages, retry, and shrink the page on failure.
 const PAGE_SIZE = 20;
@@ -59,6 +58,7 @@ type Candidate = {
   year: number;
 };
 
+const lastPools = new Map<string, Candidate[]>();
 const cache = new Map<string, { at: number; data: LeaderboardResponse }>();
 const inflight = new Map<string, Promise<LeaderboardResponse>>();
 
@@ -86,6 +86,25 @@ const QUERY = /* GraphQL */ `
   }
 `;
 
+// Phase 1 asks for profiles only (cheap, 100 per page); commit counts are fetched afterwards in
+// small batches for just the accounts that belong to the country.
+const QUERY_LIGHT = /* GraphQL */ `
+  query LeaderboardProfiles($q: String!, $first: Int!, $after: String) {
+    search(query: $q, type: USER, first: $first, after: $after) {
+      pageInfo { hasNextPage endCursor }
+      nodes {
+        ... on User {
+          login name avatarUrl url location bio company websiteUrl createdAt
+          followers { totalCount }
+        }
+      }
+    }
+  }
+`;
+const LOGIN_RE = /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$/;
+const BATCH = 25;
+const CONTRIB_CONCURRENCY = 6;
+
 function dateOnly(ms: number): string {
   return new Date(ms).toISOString().slice(0, 10);
 }
@@ -96,11 +115,12 @@ async function fetchPages(
   token: string,
   windows: { halfFrom: string; yearFrom: string; to: string },
   fetchFn: typeof fetch,
-  ctl: { deadline: number; stop?: () => boolean } = { deadline: Infinity }
+  ctl: { deadline: number; stop?: () => boolean } = { deadline: Infinity },
+  light = false
 ): Promise<Candidate[]> {
   const out: Candidate[] = [];
   let after: string | null = null;
-  let size = PAGE_SIZE;
+  let size = light ? 100 : PAGE_SIZE;
   const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
   for (let i = 0; i < pages; i++) {
@@ -117,7 +137,11 @@ async function fetchPages(
           'Content-Type': 'application/json',
           'User-Agent': 'DropGit-Leaderboards',
         },
-        body: JSON.stringify({ query: QUERY, variables: { q: searchQuery, first: size, after, ...windows } }),
+        body: JSON.stringify(
+          light
+            ? { query: QUERY_LIGHT, variables: { q: searchQuery, first: size, after } }
+            : { query: QUERY, variables: { q: searchQuery, first: size, after, ...windows } }
+        ),
       });
 
       if (res.status === 401) throw new Error('GITHUB_TOKEN was rejected by GitHub (401). Create a new token and update it.');
@@ -168,6 +192,76 @@ async function fetchPages(
     if (!search.pageInfo?.hasNextPage) break;
     after = search.pageInfo.endCursor;
   }
+  return out;
+}
+
+/** Commit counts for a batch of logins in one aliased GraphQL request. Returns login → commits. */
+async function fetchCommitBatch(
+  logins: string[],
+  from: string,
+  to: string,
+  token: string,
+  fetchFn: typeof fetch,
+  deadline: number
+): Promise<Map<string, number>> {
+  const result = new Map<string, number>();
+  const run = async (group: string[], depth: number): Promise<void> => {
+    if (group.length === 0 || Date.now() > deadline) return;
+    const body = `query($from:DateTime!,$to:DateTime!){${group
+      .map((l, i) => `u${i}:user(login:"${l}"){contributionsCollection(from:$from,to:$to){totalCommitContributions}}`)
+      .join(' ')}}`;
+    let res: Response;
+    try {
+      res = await fetchFn('https://api.github.com/graphql', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json', 'User-Agent': 'DropGit-Leaderboards' },
+        body: JSON.stringify({ query: body, variables: { from, to } }),
+      });
+    } catch {
+      return;
+    }
+    if (res.status === 401) throw new Error('GITHUB_TOKEN was rejected by GitHub (401). Create a new token and update it.');
+    let json: any = null;
+    if (res.ok) json = await res.json().catch(() => null);
+    if (json?.data) {
+      group.forEach((l, i) => {
+        const n = json.data[`u${i}`]?.contributionsCollection?.totalCommitContributions;
+        if (typeof n === 'number') result.set(l.toLowerCase(), n);
+      });
+      return;
+    }
+    // too heavy / transient: split the batch and try again
+    if (group.length > 1 && depth < 4) {
+      const mid = Math.ceil(group.length / 2);
+      await run(group.slice(0, mid), depth + 1);
+      await run(group.slice(mid), depth + 1);
+    }
+  };
+  await run(logins, 0);
+  return result;
+}
+
+async function fetchCommits(
+  logins: string[],
+  from: string,
+  to: string,
+  token: string,
+  fetchFn: typeof fetch,
+  deadline: number
+): Promise<Map<string, number>> {
+  const out = new Map<string, number>();
+  const safe = logins.filter((l) => LOGIN_RE.test(l));
+  const groups: string[][] = [];
+  for (let i = 0; i < safe.length; i += BATCH) groups.push(safe.slice(i, i + BATCH));
+  let next = 0;
+  const worker = async () => {
+    while (next < groups.length && Date.now() < deadline) {
+      const g = groups[next++];
+      const m = await fetchCommitBatch(g, from, to, token, fetchFn, deadline);
+      m.forEach((v, k) => out.set(k, v));
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(CONTRIB_CONCURRENCY, groups.length) }, worker));
   return out;
 }
 
@@ -240,7 +334,7 @@ export function rankCandidates(
 
   const build = (key: 'half' | 'year'): LeaderboardEntry[] =>
     eligible
-      .filter((c) => c[key] >= (key === 'year' ? MIN_YEAR_COMMITS : MIN_HALF_COMMITS) && c[key] <= MAX_COMMITS_PER_YEAR) // must reach the bar; drop automation-like volumes
+      .filter((c) => c.year >= MIN_YEAR_COMMITS && c.year <= MAX_COMMITS_PER_YEAR && c[key] > 0) // must reach the bar; drop automation-like volumes
       .sort((a, b) => b[key] - a[key] || b.followers - a.followers || a.login.localeCompare(b.login))
       .slice(0, LIST_SIZE)
       .map((c, i) => ({
@@ -316,7 +410,7 @@ async function compute(
         const got = await fetchPages(job.q, job.pages, token, windows, fetchFn, {
           deadline: ctl.deadline,
           stop: job.kind === 'band' ? () => bandCollected >= POOL_TARGET : undefined,
-        });
+        }, true);
         if (job.kind === 'email') got.forEach((c) => { c.emailMatch = true; });
         if (job.kind === 'band') bandCollected += got.length;
         batches.push(got);
@@ -331,7 +425,34 @@ async function compute(
   const pool: Candidate[] = batches.flat();
   if (pool.length === 0 && firstError) throw firstError;
 
-  const ranked = rankCandidates(pool, nowMs, country ? (c) => belongsToCountry(c, country) : undefined);
+  // Phase 2: commit counts, richest-followed accounts first, only for people who belong here
+  const accept = country ? (c: Candidate) => belongsToCountry(c, country) : () => true;
+  const seen = new Map<string, Candidate>();
+  for (const c of pool) {
+    const k = c.login.toLowerCase();
+    const prev = seen.get(k);
+    seen.set(k, prev?.emailMatch ? { ...c, emailMatch: true } : c);
+  }
+  const local = [...seen.values()]
+    .filter((c) => !/\[bot\]$/i.test(c.login) && c.followers >= MIN_FOLLOWERS && accept(c) && !mentionsTooManyCountries(c.location))
+    .sort((a, b) => b.followers - a.followers);
+  const yearMap = await fetchCommits(local.map((c) => c.login), windows.yearFrom, windows.to, token, fetchFn, ctl.deadline);
+  local.forEach((c) => { c.year = yearMap.get(c.login.toLowerCase()) ?? 0; });
+  // Phase 3: the 6-month counts, only for people who already reached the yearly bar
+  const qualified = local.filter((c) => c.year >= MIN_YEAR_COMMITS);
+  const halfMap = await fetchCommits(qualified.map((c) => c.login), windows.halfFrom, windows.to, token, fetchFn, Date.now() + 15_000);
+  qualified.forEach((c) => { c.half = halfMap.get(c.login.toLowerCase()) ?? 0; });
+
+  const ranked = rankCandidates(local, nowMs);
+  const diag = {
+    profilesScanned: seen.size,
+    inCountry: local.length,
+    commitCountsLoaded: yearMap.size,
+    reachedBar: qualified.length,
+    ranOutOfTime: Date.now() > ctl.deadline,
+    elapsedMs: Date.now() - (ctl.deadline - COMPUTE_BUDGET_MS),
+  };
+  lastPools.set(scope, local);
 
   return {
     success: true,
@@ -344,6 +465,7 @@ async function compute(
     },
     criteria: { minFollowers: MIN_FOLLOWERS, minAccountAgeYears: MIN_ACCOUNT_AGE_YEARS },
     poolSize: ranked.poolSize,
+    diag,
     half: ranked.half,
     year: ranked.year,
   };
@@ -394,4 +516,28 @@ export function listCountries() {
 export function clearLeaderboardCache() {
   cache.clear();
   inflight.clear();
+}
+
+/** Why is (or isn't) this account on the list? Uses the last computed pool for the scope. */
+export function checkUser(scopeRaw: string, loginRaw: string) {
+  const scope = scopeRaw.trim().toLowerCase() === 'world' ? 'world' : scopeRaw.trim().toUpperCase();
+  const pool = lastPools.get(scope);
+  if (!pool) return { found: false, reason: 'No list has been built for this scope on this server yet. Open the leaderboard first.' };
+  const c = pool.find((x) => x.login.toLowerCase() === loginRaw.trim().toLowerCase().replace(/^@/, ''));
+  if (!c) {
+    return {
+      found: false,
+      reason:
+        'Not among the accounts scanned. GitHub cannot search users by commits, so each list scans the most-followed accounts of the place (sorted by followers); accounts with few followers, or whose profile has no location/website/bio naming the country, are not reached.',
+    };
+  }
+  return {
+    found: true,
+    login: c.login,
+    location: c.location || null,
+    followers: c.followers,
+    yearCommits: c.year,
+    halfCommits: c.half,
+    reason: c.year >= MIN_YEAR_COMMITS ? 'Qualifies (3,000+ commits in 12 months).' : `Only ${c.year} public commits in the last 12 months (needs ${MIN_YEAR_COMMITS}).`,
+  };
 }
