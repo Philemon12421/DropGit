@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Search, Globe2, Loader2, AlertTriangle, ShieldCheck, CalendarClock, GitCommitHorizontal } from 'lucide-react';
 import { ToolTabs } from '../ToolTabs.tsx';
 import { LeaderboardList } from './LeaderboardList.tsx';
+import { YourRank } from './YourRank.tsx';
 import { COUNTRIES, flagEmoji } from '../../data/countries.ts';
 import { fetchLeaderboard } from '../../services/leaderboard.ts';
 import type { AppTab, LeaderboardResponse } from '../../types/index.ts';
@@ -119,6 +120,11 @@ export const LeaderboardsPage: React.FC<LeaderboardsPageProps> = ({ activeTab, o
           </div>
         </div>
 
+        <YourRank
+          onRecap={onRecapUser}
+          onShowCountry={(c) => { setCode(c); document.getElementById('lb-lists')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }}
+        />
+
         {/* Country picker */}
         <div className="glass-panel rounded-2xl border border-black/10 dark:border-white/10 p-3 sm:p-4 mb-8">
           <div className="flex items-center gap-2 mb-3">
@@ -154,7 +160,7 @@ export const LeaderboardsPage: React.FC<LeaderboardsPageProps> = ({ activeTab, o
           </div>
         </div>
 
-        <div className="space-y-12">
+        <div id="lb-lists" className="space-y-12">
           <ScopeSection
             heading={<>{flagEmoji(country.code)} {country.name}</>}
             scope={country.code}
