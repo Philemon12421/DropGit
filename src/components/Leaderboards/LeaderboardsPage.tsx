@@ -111,12 +111,12 @@ export const LeaderboardsPage: React.FC<LeaderboardsPageProps> = ({ activeTab, o
             Top GitHub Committers
           </h2>
           <p className="text-sm sm:text-base text-neutral-600 dark:text-neutral-300 leading-relaxed text-balance">
-            The most active popular developers, by public commits. Pick a country, or scroll for the worldwide list.
+            The most active popular developers, by contributions. Pick a country, or scroll for the worldwide list.
           </p>
           <div className="mt-4 flex items-center justify-center gap-2 flex-wrap text-[11px] font-semibold text-neutral-600 dark:text-neutral-300">
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-black/5 dark:bg-white/10"><ShieldCheck className="w-3.5 h-3.5" /> 3,000+ commits / year</span>
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-black/5 dark:bg-white/10"><ShieldCheck className="w-3.5 h-3.5" /> 3,000+ contributions / year</span>
             <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-black/5 dark:bg-white/10"><CalendarClock className="w-3.5 h-3.5" /> Any account age, any followers</span>
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-black/5 dark:bg-white/10"><GitCommitHorizontal className="w-3.5 h-3.5" /> Public commits</span>
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-black/5 dark:bg-white/10"><GitCommitHorizontal className="w-3.5 h-3.5" /> Public contributions</span>
           </div>
         </div>
 
@@ -176,7 +176,7 @@ export const LeaderboardsPage: React.FC<LeaderboardsPageProps> = ({ activeTab, o
         </div>
 
         <p className="mt-10 text-center text-xs text-neutral-500 dark:text-neutral-400 max-w-2xl mx-auto leading-relaxed">
-          GitHub has no country field, so people are placed by their profile location (including cities and regions), a local website or e-mail domain (like .com.gh), or a country named in their bio or company. Accounts with none of these can't be placed. To be listed you need 3,000+ public commits in the last 12 months (the 6-month list ranks the same people). Like committers.top, each list is built from the most-followed accounts of a place, so very small accounts in big countries can be missed. Automation-like volumes (over 7,500 commits) and profiles that list many countries are left out.
+          GitHub has no country field, so people are placed by their profile location (including cities and regions), a local website or e-mail domain (like .com.gh), or a country named in their bio or company. Accounts with none of these can't be placed. To be listed you need 3,000+ contributions in the last 12 months (the same total shown on a GitHub profile) (the 6-month list ranks the same people). Like committers.top, each list is built from the most-followed accounts of a place, so very small accounts in big countries can be missed. Automation-like volumes (over 10,000) and profiles that list many countries are left out.
           Commit counts are public contributions from GitHub; lists refresh every few hours.
         </p>
       </div>
