@@ -170,7 +170,7 @@ export const LeaderboardsPage: React.FC<LeaderboardsPageProps> = ({ activeTab, o
         </div>
 
         <p className="mt-10 text-center text-xs text-neutral-500 dark:text-neutral-400 max-w-2xl mx-auto leading-relaxed">
-          GitHub has no country field, so people are placed by their profile location (including cities and regions), a local website or e-mail domain (like .com.gh), or a country named in their bio or company. Accounts with none of these can't be placed. To be listed you need 3,000+ public commits in the last 12 months (1,500+ for the 6-month list). Like committers.top, each list is built from the most-followed accounts of a place, so very small accounts in big countries can be missed. Automation-like volumes (over 7,500 commits) and profiles that list many countries are left out.
+          GitHub has no country field, so people are placed by their profile location (including cities and regions), a local website or e-mail domain (like .com.gh), or a country named in their bio or company. Accounts with none of these can't be placed. To be listed you need 3,000+ public commits in the last 12 months (the 6-month list ranks the same people). Like committers.top, each list is built from the most-followed accounts of a place, so very small accounts in big countries can be missed. Automation-like volumes (over 7,500 commits) and profiles that list many countries are left out.
           Commit counts are public contributions from GitHub; lists refresh every few hours.
         </p>
       </div>
