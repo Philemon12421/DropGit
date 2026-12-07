@@ -1,8 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import { Search, Loader2, Target, Trophy, Clapperboard, ExternalLink, Globe2, AlertTriangle, CheckCircle2 } from 'lucide-react';
 import { fetchRank } from '../../services/rank.ts';
+import { fetchLeaderboard } from '../../services/leaderboard.ts';
 import { flagEmoji } from '../../data/countries.ts';
-import type { RankPlacement, RankResponse, RankWindow } from '../../types/index.ts';
+import type { LeaderboardEntry, LeaderboardResponse, RankPlacement, RankResponse } from '../../types/index.ts';
 
 interface YourRankProps {
   onRecap: (login: string) => void;
@@ -12,12 +13,34 @@ interface YourRankProps {
 const KEY = 'dropgit_my_login';
 const fmt = (n: number) => n.toLocaleString();
 
-const Place: React.FC<{ label: React.ReactNode; p: RankPlacement; eligible: boolean }> = ({ label, p, eligible }) => {
+/** Where would `commits` sit in this list? Mirrors the server's list rules. */
+function placeIn(list: LeaderboardEntry[] | undefined, commits: number, eligible: boolean): RankPlacement {
+  if (!list) return { available: false };
+  const ahead = list.filter((e) => e.commits > commits).length;
+  const full = list.length >= 100;
+  const last = list[list.length - 1];
+  const inside = eligible && commits > 0 && (!full || commits >= (last?.commits ?? 0));
+  const above = ahead > 0 ? list[ahead - 1] : undefined;
+  return {
+    available: true,
+    listSize: list.length,
+    rank: inside ? ahead + 1 : null,
+    commitsToNext: above ? Math.max(1, above.commits - commits + 1) : 0,
+    nextLogin: above?.login ?? null,
+    nextRank: above?.rank ?? null,
+    commitsToEnter: !inside && full && last ? Math.max(1, last.commits - commits + 1) : 0,
+    leaderCommits: list[0]?.commits ?? 0,
+  };
+}
+
+const Place: React.FC<{ label: React.ReactNode; p: RankPlacement; eligible: boolean; loading: boolean }> = ({ label, p, eligible, loading }) => {
   if (!p.available) {
     return (
       <div className="rounded-xl bg-black/[0.035] dark:bg-white/[0.04] p-3">
         <div className="text-[11px] font-semibold uppercase tracking-wide text-neutral-400">{label}</div>
-        <div className="mt-1 text-sm text-neutral-500 dark:text-neutral-400">List not loaded yet</div>
+        <div className="mt-1 text-sm text-neutral-500 dark:text-neutral-400 inline-flex items-center gap-1.5">
+          {loading ? <><Loader2 className="w-3.5 h-3.5 animate-spin" /> Checking the list…</> : 'List not available yet'}
+        </div>
       </div>
     );
   }
@@ -54,15 +77,15 @@ const Place: React.FC<{ label: React.ReactNode; p: RankPlacement; eligible: bool
   );
 };
 
-const Window: React.FC<{ title: string; w: RankWindow; countryName?: string; eligible: boolean }> = ({ title, w, countryName, eligible }) => (
+const Window: React.FC<{ title: string; commits: number; country: RankPlacement; world: RankPlacement; countryName?: string; eligible: boolean; loading: boolean }> = ({ title, commits, country, world, countryName, eligible, loading }) => (
   <div>
     <div className="flex items-baseline justify-between mb-2">
       <h4 className="text-sm font-bold text-neutral-900 dark:text-white">{title}</h4>
-      <span className="text-xs text-neutral-500 dark:text-neutral-400"><b className="tabular-nums text-neutral-900 dark:text-white">{fmt(w.commits)}</b> public commits</span>
+      <span className="text-xs text-neutral-500 dark:text-neutral-400"><b className="tabular-nums text-neutral-900 dark:text-white">{fmt(commits)}</b> public commits</span>
     </div>
     <div className="grid grid-cols-2 gap-2">
-      <Place label={countryName || 'Country'} p={w.country} eligible={eligible} />
-      <Place label={<span className="inline-flex items-center gap-1"><Globe2 className="w-3 h-3" /> Worldwide</span>} p={w.world} eligible={eligible} />
+      <Place label={countryName || 'Country'} p={country} eligible={eligible} loading={loading} />
+      <Place label={<span className="inline-flex items-center gap-1"><Globe2 className="w-3 h-3" /> Worldwide</span>} p={world} eligible={eligible} loading={loading} />
     </div>
   </div>
 );
@@ -71,6 +94,9 @@ export const YourRank: React.FC<YourRankProps> = ({ onRecap, onShowCountry }) =>
   const [login, setLogin] = useState('');
   const [loading, setLoading] = useState(false);
   const [res, setRes] = useState<RankResponse | null>(null);
+  const [lists, setLists] = useState<{ country?: LeaderboardResponse; world?: LeaderboardResponse }>({});
+  const [listsLoading, setListsLoading] = useState(false);
+  const [listError, setListError] = useState('');
 
   useEffect(() => {
     try { const v = localStorage.getItem(KEY); if (v) setLogin(v); } catch { /* ignore */ }
@@ -82,10 +108,22 @@ export const YourRank: React.FC<YourRankProps> = ({ onRecap, onShowCountry }) =>
     if (!name || loading) return;
     setLoading(true);
     setRes(null);
+    setLists({}); setListError('');
     const r = await fetchRank(name, 'auto');
     setRes(r);
     setLoading(false);
-    if (r.success) { try { localStorage.setItem(KEY, name); } catch { /* ignore */ } }
+    if (!r.success) return;
+    try { localStorage.setItem(KEY, name); } catch { /* ignore */ }
+
+    // Your own numbers are already on screen; now place them against the lists (these can take a while to build)
+    setListsLoading(true);
+    const [country, world] = await Promise.all([
+      r.country ? fetchLeaderboard(r.country.code) : Promise.resolve(undefined),
+      fetchLeaderboard('world'),
+    ]);
+    setLists({ country, world });
+    if (country && !country.success) setListError(country.error || 'The country list could not be loaded.');
+    setListsLoading(false);
   };
 
   const bar = res?.bar ?? 3000;
@@ -123,7 +161,7 @@ export const YourRank: React.FC<YourRankProps> = ({ onRecap, onShowCountry }) =>
         </button>
       </form>
 
-      {loading && <p className="mt-3 text-xs text-neutral-500 dark:text-neutral-400">First check for a country can take up to a minute while its list is built.</p>}
+      {loading && <p className="mt-3 text-xs text-neutral-500 dark:text-neutral-400">Checking your profile…</p>}
 
       {res && !res.success && (
         <div role="alert" className="mt-4 p-4 rounded-xl bg-amber-500/10 border border-amber-500/25 text-amber-900 dark:text-amber-200 text-sm flex gap-3">
@@ -181,10 +219,10 @@ export const YourRank: React.FC<YourRankProps> = ({ onRecap, onShowCountry }) =>
           )}
 
           <div className="grid gap-5 md:grid-cols-2">
-            <Window title="Last 12 months" w={res.year} countryName={res.country?.name} eligible={!!res.eligible} />
-            <Window title="Last 6 months" w={res.half} countryName={res.country?.name} eligible={!!res.eligible} />
+            <Window title="Last 12 months" commits={res.year.commits} country={placeIn(lists.country?.success ? lists.country.year : undefined, res.year.commits, !!res.eligible)} world={placeIn(lists.world?.success ? lists.world.year : undefined, res.year.commits, !!res.eligible)} countryName={res.country?.name} eligible={!!res.eligible} loading={listsLoading} />
+            <Window title="Last 6 months" commits={res.half.commits} country={placeIn(lists.country?.success ? lists.country.half : undefined, res.half.commits, !!res.eligible)} world={placeIn(lists.world?.success ? lists.world.half : undefined, res.half.commits, !!res.eligible)} countryName={res.country?.name} eligible={!!res.eligible} loading={listsLoading} />
           </div>
-          {res.listError && <p className="text-xs text-amber-700 dark:text-amber-300">The country list could not be built just now ({res.listError}). Try again in a minute.</p>}
+          {listError && !listsLoading && <p className="text-xs text-amber-700 dark:text-amber-300">Couldn’t place you in the list just now: {listError}</p>}
         </div>
       )}
     </div>
