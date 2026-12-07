@@ -1,3 +1,4 @@
+import { getGitHubToken, githubAuthHeaders } from './githubToken.ts';
 import type { AnalysisResult, AnalyzedRepoInfo, DirectFileInfo, FileItem } from '../types/index.ts';
 
 interface ParsedGitHubUrl {
@@ -68,15 +69,24 @@ export function parseGitHubUrlClient(urlStr: string): ParsedGitHubUrl | null {
 }
 
 export async function analyzeGitHubRepoClient(parsed: ParsedGitHubUrl, originalUrl: string): Promise<AnalyzedRepoInfo> {
+  const token = getGitHubToken();
   const headers: HeadersInit = {
     Accept: 'application/vnd.github.v3+json',
+    ...githubAuthHeaders(token),
   };
 
   // 1. Fetch Repository Metadata
   const repoRes = await fetch(`https://api.github.com/repos/${parsed.owner}/${parsed.repo}`, { headers });
   if (!repoRes.ok) {
+    if (repoRes.status === 401) {
+      throw new Error('Your GitHub token was rejected (it may have expired). Open "Private repos" and connect a new token.');
+    }
     if (repoRes.status === 404) {
-      throw new Error(`Repository "${parsed.owner}/${parsed.repo}" not found or is private.`);
+      throw new Error(
+        token
+          ? `Repository "${parsed.owner}/${parsed.repo}" was not found with your token. Check the name, and that the token can read this repository (classic token: "repo" scope; fine-grained: Contents → Read-only for this repo).`
+          : `Repository "${parsed.owner}/${parsed.repo}" was not found, or it is private. For a private repository, open "Private repos" and connect a GitHub token.`
+      );
     }
     if (repoRes.status === 403) {
       const remaining = repoRes.headers.get('x-ratelimit-remaining');
@@ -193,7 +203,7 @@ export async function analyzeGitHubRepoClient(parsed: ParsedGitHubUrl, originalU
     files,
     suggestedFilename: `${suggestedFilename}.zip`,
     downloadDirectUrl:
-      parsed.targetType === 'repo' && !cleanSubpath
+      !repoData.private && parsed.targetType === 'repo' && !cleanSubpath
         ? `https://github.com/${parsed.owner}/${parsed.repo}/archive/refs/heads/${targetBranch}.zip`
         : undefined,
   };
