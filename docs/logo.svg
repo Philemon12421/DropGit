@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128" fill="none" role="img" aria-label="DropGit logo">
+  <title>DropGit</title>
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#171A21"/>
+      <stop offset="1" stop-color="#0A0B0F"/>
+    </linearGradient>
+    <clipPath id="c"><rect x="8" y="8" width="112" height="112" rx="28"/></clipPath>
+  </defs>
+  <rect x="8" y="8" width="112" height="112" rx="28" fill="url(#g)"/>
+  <rect x="9" y="9" width="110" height="110" rx="27" stroke="#FFFFFF" stroke-opacity=".14" stroke-width="2"/>
+  <!-- soft pulse behind the arrow -->
+  <circle cx="64" cy="58" r="26" fill="#FFFFFF" fill-opacity=".05">
+    <animate attributeName="r" values="24;32;24" dur="3s" repeatCount="indefinite" calcMode="spline" keySplines=".4 0 .6 1;.4 0 .6 1" keyTimes="0;.5;1"/>
+    <animate attributeName="fill-opacity" values=".08;.02;.08" dur="3s" repeatCount="indefinite"/>
+  </circle>
+  <g clip-path="url(#c)">
+    <!-- arrow drops into the tray, then resets -->
+    <g stroke="#FFFFFF" stroke-width="9" stroke-linecap="round" stroke-linejoin="round">
+      <g>
+        <path d="M64 30V68M64 68L46 50M64 68L82 50"/>
+        <animateTransform attributeName="transform" type="translate" values="0 -26;0 0;0 0;0 -26" keyTimes="0;.35;.85;1" dur="3s" repeatCount="indefinite" calcMode="spline" keySplines=".3 0 .2 1;0 0 1 1;.4 0 1 1"/>
+        <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;.2;.85;1" dur="3s" repeatCount="indefinite"/>
+      </g>
+      <path d="M40 86H88"/>
+    </g>
+  </g>
+</svg>
