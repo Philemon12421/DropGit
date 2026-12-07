@@ -1,135 +1,160 @@
-# DropGit — Universal File & Repository Downloader
+<div align="center">
 
-> **Paste. Process. Download.**  
-> A premium, high-performance Progressive Web App (PWA) for downloading entire repositories, specific subfolders, and individual files from GitHub and GitLab without cloning or installing Git.
+<img src="docs/logo.svg" alt="DropGit logo" width="104" height="104" />
 
----
+# DropGit
 
-## 🚀 Features
+<img src="docs/tagline.svg" alt="Paste a GitHub link. Pick the folders and files you need. Download it as a clean ZIP." width="560" />
 
-- **Targeted Subfolder Downloading**: Download arbitrary directories (e.g. `facebook/react/tree/main/packages/react`) as clean, properly structured ZIP archives.
-- **Full Repository Archives**: One-click download of public repositories across any branch or commit tag.
-- **Granular Multi-File Selection**: Check individual files or entire directory trees and package only what you need.
-- **Interactive File Explorer**:
-  - Hierarchical folder tree with expand/collapse.
-  - Live real-time filename and path filtering.
-  - In-browser code, text, and image preview with syntax line numbering and clipboard copy.
-- **GitHub Username Checker & Developer Explorer**:
-  - Live username availability check (identifies active users, organizations, or claimable handles).
-  - Clean developer profiles: About, Avatar, Followers, Following, Total Stars, Public Gists, and Account age.
-  - Achievements and milestones detection (Starstruck, Decade Veteran, Arctic Code Vault, Polyglot Architect, Pull Shark, Active Committer).
-  - Recent public commits and activity stream.
-  - Top starred repositories with 1-click "Extract with DropGit" button to download or explore directly.
-- **Nearby Usernames**: every username check also lists the 20 accounts whose handles are closest to it.
-- **DropGit Recap (Year in Review)**: enter a GitHub username and get swipeable slides (contributions, streaks, busiest month, weekly rhythm, languages, top repos, PRs). Save a slide as PNG, download all as a ZIP, or share via the Web Share sheet or a `/?recap=<user>&year=<yyyy>` link. Mobile-first.
-- **Leaderboards**: up to 100 top committers for 67 countries (Ghana and Nigeria featured first) plus worldwide, each for the last 6 and last 12 months. Entry requirement: 3,000+ contributions in the last 12 months (the profile total), no follower or account-age rule. **Requires `GITHUB_TOKEN`** (contribution counts use GitHub's GraphQL API). Results are cached for 6 hours.
-- **Live Link Preview**: paste any URL for a clean preview card and a live, device-sized frame (falls back to a snapshot for sites that block embedding).
-- **Progressive Web App (PWA)**:
-  - Installable directly to desktop or mobile home screens.
-  - Service worker caching with offline fallback indicator.
-  - Guided installation prompts for Android, Chromium, and iOS Safari.
-- **Dual-Theme Glassmorphism**:
-  - Sophisticated monochrome aesthetic matching modern engineering tools.
-  - Light and Dark modes with automatic system preference detection.
-- **Security & SSRF Hardened**:
-  - Validates all input URLs.
-  - Blocks loopback (`127.0.0.1`), RFC 1918 private IP subnets (`10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`), and cloud metadata (`169.254.169.254`).
-- **Privacy First**:
-  - Zero third-party tracking, ad pixels, or surveillance cookies.
-  - Download history and theme preferences stored strictly in local browser storage.
+<br />
 
----
+**Download any GitHub folder or file as a ZIP. No Git, no cloning, no sign-in.**<br />
+Plus a username checker, a year-in-review recap, country leaderboards and a live link preview.
 
-## 🛠️ Architecture & Tech Stack
+<br />
 
-- **Frontend**:
-  - **Framework**: React 19 + TypeScript + Vite
-  - **Styling**: Tailwind CSS v4 (`@import "tailwindcss"`, custom dark variants)
-  - **Icons**: Lucide React
-  - **PWA**: `vite-plugin-pwa` with Workbox precaching
-  - **Archive Engine**: Client-side & server-side streaming ZIP compilation with JSZip
-- **Backend**:
-  - **Server**: Node.js 22 + Express 4 running via `tsx`
-  - **Proxy & Streaming**: SSRF-protected streaming proxy for bypassing CORS restrictions
+[**Open the app**](https://dropgit.vercel.app) &nbsp;·&nbsp; [Blog](https://dropgit.vercel.app/blog) &nbsp;·&nbsp; [Report a bug](https://github.com/Philemon12421/DropGit/issues)
 
----
+<br />
 
-## 📦 Getting Started
+![React](https://img.shields.io/badge/React_19-111111?style=flat-square&logo=react&logoColor=61DAFB)
+![TypeScript](https://img.shields.io/badge/TypeScript-111111?style=flat-square&logo=typescript&logoColor=3178C6)
+![Vite](https://img.shields.io/badge/Vite-111111?style=flat-square&logo=vite&logoColor=A78BFA)
+![Tailwind](https://img.shields.io/badge/Tailwind_v4-111111?style=flat-square&logo=tailwindcss&logoColor=38BDF8)
+![PWA](https://img.shields.io/badge/Installable_PWA-111111?style=flat-square&logo=pwa&logoColor=white)
+![License](https://img.shields.io/badge/License-Apache_2.0-111111?style=flat-square)
 
-### Prerequisites
+</div>
 
-- Node.js 20+ (Node 22 recommended)
-- npm or bun
+<br />
 
-### Installation
+<div align="center">
+  <img src="docs/flow.svg" alt="Step 1: paste a link. Step 2: choose files. Step 3: get your ZIP." width="780" />
+</div>
+
+<br />
+
+## What's inside
+
+| | Tool | What it does |
+| :-: | :-- | :-- |
+| ⬇️ | **Downloader** | Paste a repo, folder or file link. Browse the tree, preview files, tick what you need and download a clean ZIP. Works with **private repos** too. |
+| 🔎 | **Username checker** | See if a handle is taken, explore the profile, and get **20 nearby usernames** below the result. |
+| 🎬 | **Year recap** | Swipeable, shareable slides of a developer's year: contributions, streaks, busiest month, languages, top repos. Save as PNG or ZIP. |
+| 🏆 | **Leaderboards** | Top contributors for 67 countries (Ghana and Nigeria first) plus worldwide, for the last 6 and 12 months. Includes **Your rank**. |
+| 🔗 | **Link preview** | A clean preview card and a live, device-sized frame for any URL. |
+| 📲 | **PWA** | Install it on desktop or phone. Works offline for the shell, with light and dark themes. |
+
+<br />
+
+## Highlights
+
+**Downloader**
+- Subfolders, single files, whole repos, any branch or tag
+- Multi-select with live filtering and in-browser code and image preview
+- **Private repositories**: connect your own GitHub token. It stays in your browser and goes only to GitHub, never to this server
+
+**Leaderboards**
+- Ranked by **total contributions** (the same number shown on a GitHub profile)
+- Entry bar: **3,000+ contributions in the last 12 months**. No follower or account-age rule
+- Countries are detected from the profile location (cities and regions included), local website or e-mail domains such as `.com.gh`, and bio or company
+- Automation-like accounts (over 10,000 contributions a year) are left out
+- **Your rank**: type any username to see its place, even if it was never scanned for the list
+
+**Recap**
+- Animated slides with sound, confetti and a share link: `/?recap=<user>&year=<yyyy>`
+
+**Built to be safe**
+- SSRF-hardened proxy: blocks loopback, private ranges and cloud metadata addresses
+- No ad pixels, trackers or third-party cookies. History and theme live in local storage
+
+<br />
+
+## Quick start
 
 ```bash
-# Clone or download this project
-git clone https://github.com/your-username/dropgit.git
-cd dropgit
-
-# Install dependencies
+git clone https://github.com/Philemon12421/DropGit.git
+cd DropGit
 npm install
+cp .env.example .env     # add your GITHUB_TOKEN (see below)
+npm run dev              # http://localhost:3000
 ```
 
-### Development
+Production build:
 
 ```bash
-# Start full-stack development server with Vite middleware on port 3000
-npm run dev
-```
-
-Visit [http://localhost:3000](http://localhost:3000) in your browser.
-
-### Production Build
-
-```bash
-# Build production bundle
 npm run build
-
-# Start production server
 npm run start
 ```
 
----
+Requires Node.js 20+ (22 recommended).
 
-## 📡 API Endpoints
+<br />
+
+## Configuration
+
+| Variable | Needed for | Notes |
+| :-- | :-- | :-- |
+| `GITHUB_TOKEN` | Leaderboards, Your rank, Recap, higher rate limits | A classic token **with no scopes** is enough. Create one at [github.com/settings/tokens](https://github.com/settings/tokens). Never commit it. |
+| `PORT` | Local server | Defaults to `3000`. |
+
+On Vercel, add `GITHUB_TOKEN` under **Project → Settings → Environment Variables**, then redeploy.
+
+<br />
+
+## Deploying to Vercel
+
+The repo is ready to deploy as is.
+
+- `api/` holds one small file per endpoint that hands the request to the shared Express router in `server/routes/api.ts`.
+- `vercel.json` rewrites `/api/*` and gives the API functions a 60 second limit, which the first build of a country leaderboard needs.
+- Leaderboards are cached for 6 hours.
+
+<br />
+
+## API
 
 | Method | Endpoint | Description |
-| :--- | :--- | :--- |
-| `POST` | `/api/analyze` | Parses a GitHub/GitLab URL, inspects git trees, and returns file hierarchy metadata. |
-| `GET` | `/api/file-preview?url=...` | Safely fetches text or image previews up to 2MB. |
-| `POST` | `/api/download-zip` | Takes an array of remote file URLs and streams a generated `.zip` archive. |
-| `GET` | `/api/download-proxy?url=...&filename=...` | SSRF-validated proxy to trigger direct browser file downloads with clean filenames. |
-| `GET` | `/api/rate-limit` | Checks current GitHub API remaining quota. |
-| `GET` | `/robots.txt` | Serves crawler directives. |
-| `GET` | `/sitemap.xml` | Serves standard XML sitemap. |
+| :-- | :-- | :-- |
+| `POST` | `/api/analyze` | Parse a GitHub/GitLab URL and return the file tree. |
+| `GET` | `/api/file-preview?url=` | Safe text or image preview (up to 2 MB). |
+| `POST` | `/api/download-zip` | Stream a ZIP of the given files. |
+| `GET` | `/api/download-proxy?url=&filename=` | SSRF-validated download proxy. |
+| `GET` | `/api/user-profile?username=` | Profile, achievements and top repos for a username. |
+| `GET` | `/api/nearby-users?username=` | 20 accounts with the closest usernames. |
+| `GET` | `/api/recap-data?username=&year=` | Raw data behind the year recap. |
+| `GET` | `/api/leaderboard?scope=GH` | Country or `world` leaderboard (6 and 12 months). |
+| `GET` | `/api/leaderboard?rank=<user>` | Your rank: contributions and detected country. |
+| `GET` | `/api/leaderboard/countries` | Supported countries. |
+| `GET` | `/api/link-preview?url=` | Title, image and embed policy for a URL. |
+| `GET` | `/api/rate-limit` | Remaining GitHub API quota. |
 
----
+<br />
 
-## 🔑 Environment Variables
+## Project layout
 
-Create a `.env` file based on `.env.example`:
-
-```env
-# Optional: Expand GitHub API rate limit from 60 to 5,000 requests/hour
-GITHUB_TOKEN="your_personal_access_token_here"
-
-# Server Port (defaults to 3000)
-PORT=3000
+```text
+├── api/                 Vercel function entry points (one per endpoint)
+├── docs/                README artwork (animated SVGs)
+├── public/              icons, OG image, static page styles
+├── scripts/site/        prerendered blog and info pages
+├── server/
+│   ├── routes/api.ts    all API routes
+│   ├── services/        leaderboard, link preview
+│   └── utils/           SSRF protection
+└── src/
+    ├── components/      downloader, recap, leaderboards, sidebar, link preview
+    ├── services/        client logic (analyzer, downloader, recap, rank, token)
+    └── data/            country list and detection terms
 ```
 
----
+<br />
 
-## 📱 PWA & Mobile Support
+## License
 
-DropGit is fully installable as a native-feeling application:
-- **Desktop (Chrome/Edge/Brave)**: Click the **Install App** button in the top navigation bar.
-- **Android**: Tap the **Install App** banner to add DropGit to your app drawer.
-- **iOS Safari**: Tap the **Share** button in Safari and select **Add to Home Screen**.
+Licensed under the [Apache License 2.0](LICENSE).
 
----
-
-## 📄 License
-
-Licensed under the [Apache License, Version 2.0](LICENSE).
+<div align="center">
+  <br />
+  <sub>Made by <a href="https://github.com/Philemon12421">Philemon Osei Kusi</a> · <a href="https://dropgit.vercel.app">dropgit.vercel.app</a></sub>
+</div>
