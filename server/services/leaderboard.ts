@@ -541,3 +541,117 @@ export function checkUser(scopeRaw: string, loginRaw: string) {
     reason: c.year >= MIN_YEAR_COMMITS ? 'Qualifies (3,000+ commits in 12 months).' : `Only ${c.year} public commits in the last 12 months (needs ${MIN_YEAR_COMMITS}).`,
   };
 }
+
+// ───────────────────────── "Your rank" ─────────────────────────
+// Looks up ONE account directly (so it works even when the account was never scanned for the list),
+// works out its country, and places its commit counts against the cached leaderboard.
+
+const RANK_QUERY = /* GraphQL */ `
+  query Rank($login: String!, $halfFrom: DateTime!, $yearFrom: DateTime!, $to: DateTime!) {
+    user(login: $login) {
+      login name avatarUrl url location bio company websiteUrl createdAt
+      followers { totalCount }
+      half: contributionsCollection(from: $halfFrom, to: $to) { totalCommitContributions }
+      year: contributionsCollection(from: $yearFrom, to: $to) { totalCommitContributions }
+    }
+  }
+`;
+
+export function peekLeaderboard(scope: string): LeaderboardResponse | undefined {
+  const hit = cache.get(scope.trim().toLowerCase() === 'world' ? 'world' : scope.trim().toUpperCase());
+  return hit && Date.now() - hit.at < CACHE_TTL_MS ? hit.data : undefined;
+}
+
+function placeIn(list: LeaderboardEntry[] | undefined, commits: number, eligible: boolean) {
+  if (!list) return { available: false as const };
+  const ahead = list.filter((e) => e.commits > commits).length;
+  const full = list.length >= LIST_SIZE;
+  const last = list[list.length - 1];
+  const insideList = eligible && (!full || commits >= (last?.commits ?? 0));
+  const above = ahead > 0 ? list[ahead - 1] : undefined; // the person just above you
+  return {
+    available: true as const,
+    listSize: list.length,
+    rank: insideList ? ahead + 1 : null,
+    commitsToNext: above ? Math.max(1, above.commits - commits + 1) : 0,
+    nextLogin: above?.login ?? null,
+    nextRank: above ? above.rank : null,
+    commitsToEnter: !insideList && full && last ? Math.max(1, last.commits - commits + 1) : 0,
+    leaderCommits: list[0]?.commits ?? 0,
+  };
+}
+
+export async function getUserRank(
+  loginRaw: string,
+  scopeRaw: string | undefined,
+  opts: { token?: string; fetchFn?: typeof fetch; now?: number } = {}
+) {
+  const login = loginRaw.trim().replace(/^@/, '');
+  if (!LOGIN_RE.test(login)) return { success: false as const, code: 'BAD_REQUEST', error: 'Enter a valid GitHub username.' };
+  if (!opts.token) return { success: false as const, code: 'NO_TOKEN', error: 'The server has no GITHUB_TOKEN configured.' };
+  const fetchFn = opts.fetchFn ?? fetch;
+  const nowMs = opts.now ?? Date.now();
+  const windows = {
+    halfFrom: new Date(nowMs - 182 * DAY_MS).toISOString(),
+    yearFrom: new Date(nowMs - 364 * DAY_MS).toISOString(),
+    to: new Date(nowMs).toISOString(),
+  };
+
+  const res = await fetchFn('https://api.github.com/graphql', {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${opts.token}`, 'Content-Type': 'application/json', 'User-Agent': 'DropGit-Leaderboards' },
+    body: JSON.stringify({ query: RANK_QUERY, variables: { login, ...windows } }),
+  });
+  if (res.status === 401) return { success: false as const, code: 'UPSTREAM', error: 'GITHUB_TOKEN was rejected by GitHub (401).' };
+  if (!res.ok) return { success: false as const, code: 'UPSTREAM', error: `GitHub responded with HTTP ${res.status}` };
+  const json: any = await res.json();
+  const u = json?.data?.user;
+  if (!u) {
+    const notFound = (json?.errors || []).some((e: any) => e?.type === 'NOT_FOUND');
+    return { success: false as const, code: notFound ? 'NOT_FOUND' : 'UPSTREAM', error: notFound ? `No GitHub user "${login}".` : json?.errors?.[0]?.message || 'GitHub returned no data.' };
+  }
+
+  const cand: Candidate = {
+    login: u.login, name: u.name || u.login, avatarUrl: u.avatarUrl, htmlUrl: u.url,
+    location: u.location || undefined, bio: u.bio || undefined, company: u.company || undefined, website: u.websiteUrl || undefined,
+    followers: u.followers?.totalCount ?? 0, createdAt: u.createdAt,
+    half: u.half?.totalCommitContributions ?? 0, year: u.year?.totalCommitContributions ?? 0,
+  };
+
+  // Country: the one the visitor picked, otherwise detected from the profile
+  const picked = scopeRaw && scopeRaw !== 'auto' && scopeRaw.toLowerCase() !== 'world' ? findCountry(scopeRaw.toUpperCase()) : undefined;
+  const country = picked ?? COUNTRIES.find((c) => belongsToCountry(cand, c));
+  const eligible = cand.year >= MIN_YEAR_COMMITS && cand.year <= MAX_COMMITS_PER_YEAR;
+
+  let local: LeaderboardResponse | undefined;
+  if (country) local = (await getLeaderboard(country.code, { token: opts.token, fetchFn, now: nowMs })) as LeaderboardResponse;
+  const world = peekLeaderboard('world'); // only if already cached (building it takes a while)
+
+  const mk = (key: 'year' | 'half') => {
+    const commits = cand[key];
+    const ok = eligible && commits > 0;
+    return {
+      commits,
+      country: local?.success ? placeIn(local[key], commits, ok) : { available: false as const },
+      world: world?.success ? placeIn(world[key], commits, ok) : { available: false as const },
+    };
+  };
+
+  return {
+    success: true as const,
+    user: { login: cand.login, name: cand.name, avatarUrl: cand.avatarUrl, htmlUrl: cand.htmlUrl, location: cand.location ?? null, followers: cand.followers },
+    country: country ? { code: country.code, name: country.name, detected: !picked } : null,
+    bar: MIN_YEAR_COMMITS,
+    maxCommits: MAX_COMMITS_PER_YEAR,
+    eligible,
+    reason: eligible
+      ? null
+      : cand.year > MAX_COMMITS_PER_YEAR
+        ? 'Your public commit volume looks automated (over 7,500 a year), so it is left out of the lists.'
+        : `You need ${MIN_YEAR_COMMITS - cand.year} more public commits in the last 12 months to be listed.`,
+    year: mk('year'),
+    half: mk('half'),
+    listError: local && !local.success ? local.error : null,
+    generatedAt: new Date(nowMs).toISOString(),
+  };
+}
