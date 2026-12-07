@@ -65,7 +65,7 @@ a:focus-visible, button:focus-visible { outline: 2px solid var(--fg); outline-of
   -webkit-backdrop-filter: blur(16px);
   border-bottom: 1px solid var(--border);
 }
-.header-inner { max-width: 1120px; display: flex; align-items: center; justify-content: space-between; height: 64px; gap: 16px; }
+.header-inner { max-width: 1120px; display: flex; align-items: center; justify-content: space-between; height: 60px; gap: 16px; }
 .brand { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; color: var(--fg); font-weight: 700; font-size: 18px; letter-spacing: -0.01em; }
 .brand-mark { width: 32px; height: 32px; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center; background: var(--btn-bg); color: var(--btn-fg); }
 .header-nav { display: flex; align-items: center; gap: 18px; font-size: 13px; font-weight: 600; }
@@ -128,7 +128,15 @@ th { background: var(--soft); color: var(--fg); font-weight: 700; }
 .footer-inner p { margin: 0; }
 .footer-inner strong { color: var(--fg); }
 
-@media (max-width: 520px) {
-  .header-nav { gap: 12px; }
-  .header-nav a:first-child { display: none; }
-}
+/* Tool + page navigation: always visible, scrolls sideways on phones */
+.tool-nav { border-top: 1px solid var(--border); }
+.tool-nav-inner { max-width: 1120px; display: flex; align-items: center; gap: 4px; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; padding-top: 6px; padding-bottom: 6px; }
+.tool-nav-inner::-webkit-scrollbar { display: none; }
+.tool-nav a { flex: none; white-space: nowrap; font-size: 13px; font-weight: 600; color: var(--muted); text-decoration: none; padding: 7px 12px; border-radius: 999px; min-height: 36px; display: inline-flex; align-items: center; }
+.tool-nav a:hover { color: var(--fg); background: var(--soft); }
+.tool-nav a.is-active { color: var(--btn-fg); background: var(--btn-bg); }
+.tool-nav a.nav-page:first-of-type, .tool-nav a.nav-tool + a.nav-page { margin-left: auto; }
+.back-link { margin: 24px 0 0; font-size: 13px; font-weight: 600; }
+.back-link a { color: var(--muted); text-decoration: none; }
+.back-link a:hover { color: var(--fg); text-decoration: underline; }
+.back-link + .prose, .back-link + article { padding-top: 16px; }
