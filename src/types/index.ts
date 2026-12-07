@@ -304,8 +304,6 @@ export type RankPlacement =
 
 export interface RankWindow {
   commits: number;
-  country: RankPlacement;
-  world: RankPlacement;
 }
 
 export interface RankResponse {
@@ -320,6 +318,5 @@ export interface RankResponse {
   reason?: string | null;
   year?: RankWindow;
   half?: RankWindow;
-  listError?: string | null;
   generatedAt?: string;
 }
