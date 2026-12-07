@@ -286,3 +286,40 @@ export interface LinkPreviewResponse {
   error?: string;
   data?: LinkPreviewData;
 }
+
+// ───────────────────────── Your rank ─────────────────────────
+export type RankPlacement =
+  | { available: false }
+  | {
+      available: true;
+      listSize: number;
+      /** null when the account is not inside the list */
+      rank: number | null;
+      commitsToNext: number;
+      nextLogin: string | null;
+      nextRank: number | null;
+      commitsToEnter: number;
+      leaderCommits: number;
+    };
+
+export interface RankWindow {
+  commits: number;
+  country: RankPlacement;
+  world: RankPlacement;
+}
+
+export interface RankResponse {
+  success: boolean;
+  error?: string;
+  code?: string;
+  user?: { login: string; name: string; avatarUrl: string; htmlUrl: string; location: string | null; followers: number };
+  country?: { code: string; name: string; detected: boolean } | null;
+  bar?: number;
+  maxCommits?: number;
+  eligible?: boolean;
+  reason?: string | null;
+  year?: RankWindow;
+  half?: RankWindow;
+  listError?: string | null;
+  generatedAt?: string;
+}
