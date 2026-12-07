@@ -7,7 +7,7 @@ import { analyzeDirectFile } from '../services/directUrl.ts';
 import { createZipFromFiles, type FileToZip } from '../services/archiver.ts';
 import { findNearbyUsers } from '../../src/services/nearbyUsers.ts';
 import { fetchRecapRawData } from '../../src/services/recapData.ts';
-import { getLeaderboard, listCountries } from '../services/leaderboard.ts';
+import { checkUser, getLeaderboard, listCountries } from '../services/leaderboard.ts';
 import { buildLinkPreview } from '../services/linkPreview.ts';
 
 export const apiRouter = Router();
@@ -484,6 +484,13 @@ apiRouter.get('/leaderboard', async (req: Request, res: Response) => {
       return;
     }
     const data = await getLeaderboard(scope, { token: process.env.GITHUB_TOKEN });
+    const check = String(req.query.check || '');
+    if (check && data.success) {
+      // /api/leaderboard?scope=GH&check=username → why is this account (not) listed?
+      res.setHeader('Cache-Control', 'no-store');
+      res.json({ success: true, scope, diag: data.diag, check: checkUser(scope, check) });
+      return;
+    }
     if (data.success) {
       res.setHeader('Cache-Control', 'public, s-maxage=21600, stale-while-revalidate=86400');
       res.json(data);
