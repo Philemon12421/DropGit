@@ -1,6 +1,7 @@
 import JSZip from 'jszip';
 import { DownloadProgressState, FileItem, HistoryItem } from '../types/index.ts';
 import { triggerBrowserDownload } from './api.ts';
+import { getGitHubToken, githubAuthHeaders } from './githubToken.ts';
 
 export async function packageAndDownloadFiles(
   files: FileItem[],
@@ -15,6 +16,7 @@ export async function packageAndDownloadFiles(
   }
 
   const zip = new JSZip();
+  const token = getGitHubToken(); // the visitor's own token: used for GitHub only, never sent to our server
   let processed = 0;
   let totalBytes = 0;
 
@@ -61,8 +63,32 @@ export async function packageAndDownloadFiles(
         try {
           let blob: Blob | null = null;
 
+          // Tier 0 (private access): authenticated GitHub Blobs API, straight from the browser
+          if (token && file.sha && file.downloadUrl) {
+            try {
+              const match = file.downloadUrl.match(/raw\.githubusercontent\.com\/([^\/]+)\/([^\/]+)/);
+              if (match) {
+                const blobRes = await fetch(`https://api.github.com/repos/${match[1]}/${match[2]}/git/blobs/${file.sha}`, {
+                  headers: { Accept: 'application/vnd.github+json', ...githubAuthHeaders(token) },
+                  signal: abortSignal,
+                });
+                if (blobRes.ok) {
+                  const blobJson = await blobRes.json();
+                  if (blobJson.encoding === 'base64' && typeof blobJson.content === 'string') {
+                    const bin = atob(blobJson.content.replace(/\s/g, ''));
+                    const bytes = new Uint8Array(bin.length);
+                    for (let b = 0; b < bin.length; b++) bytes[b] = bin.charCodeAt(b);
+                    blob = new Blob([bytes]);
+                  }
+                }
+              }
+            } catch (e: any) {
+              if (e?.name === 'AbortError') throw e;
+            }
+          }
+
           // Tier 1: Direct fetch from downloadUrl (fastest, CORS enabled on raw.githubusercontent.com)
-          if (file.downloadUrl) {
+          if (!blob && file.downloadUrl) {
             try {
               const directRes = await fetch(file.downloadUrl, { signal: abortSignal });
               if (directRes.ok) {
@@ -73,8 +99,8 @@ export async function packageAndDownloadFiles(
             }
           }
 
-          // Tier 2: Backend download proxy
-          if (!blob && file.downloadUrl) {
+          // Tier 2: Backend download proxy (skipped when a private token is in use)
+          if (!blob && !token && file.downloadUrl) {
             try {
               const downloadUrl = `/api/download-proxy?url=${encodeURIComponent(file.downloadUrl)}&filename=${encodeURIComponent(file.name)}`;
               const response = await fetch(downloadUrl, { signal: abortSignal });
