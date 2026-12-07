@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="560" height="56" viewBox="0 0 560 56" role="img" aria-label="Paste a GitHub link. Pick what you need. Download it as a ZIP.">
+  <title>Paste a GitHub link. Pick what you need. Download it as a ZIP.</title>
+  <rect x="1" y="1" width="558" height="54" rx="27" fill="#0E1015"/>
+  <rect x="1.5" y="1.5" width="557" height="53" rx="26.5" fill="none" stroke="#FFFFFF" stroke-opacity=".14"/>
+  <circle cx="30" cy="28" r="5" fill="#34D399">
+    <animate attributeName="opacity" values="1;.35;1" dur="1.8s" repeatCount="indefinite"/>
+  </circle>
+  <g font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="17" font-weight="600" fill="#F5F5F5" text-anchor="middle">
+    <text x="292" y="34" opacity="0">Paste a GitHub link.
+      <animate attributeName="opacity" dur="9s" repeatCount="indefinite" keyTimes="0;.04;.28;.33;1" values="0;1;1;0;0"/>
+    </text>
+    <text x="292" y="34" opacity="0">Pick the folders and files you need.
+      <animate attributeName="opacity" dur="9s" repeatCount="indefinite" keyTimes="0;.33;.37;.61;.66;1" values="0;0;1;1;0;0"/>
+    </text>
+    <text x="292" y="34" opacity="0">Download it as a clean ZIP.
+      <animate attributeName="opacity" dur="9s" repeatCount="indefinite" keyTimes="0;.66;.70;.94;1" values="0;0;1;1;0"/>
+    </text>
+  </g>
+</svg>
