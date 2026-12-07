@@ -29,7 +29,7 @@ const BAND_MAX_PAGES = 10; // 10 x 100 = GitHub search's 1000-result ceiling per
 // Follower bands, richest first. GitHub search pages are sequential, so splitting the pool
 // into bands lets several bands load at once.
 const FOLLOWER_BANDS = ['>=2000', '1000..1999', '500..999', '250..499', '150..249', '100..149', '75..99', '50..74', '40..49', '30..39', '24..29', '20..23', '15..19', '10..14', '7..9', '4..6', '2..3', '1', '0'];
-const COMPUTE_BUDGET_MS = 50_000; // stay inside the serverless time limit and return what we have
+const COMPUTE_BUDGET_MS = 45_000; // stay inside the serverless time limit and return what we have
 // GitHub's GraphQL API answers 502 when one request asks for commit history of too many users,
 // so we ask for small pages, retry, and shrink the page on failure.
 const PAGE_SIZE = 20;
@@ -623,19 +623,9 @@ export async function getUserRank(
   const country = picked ?? COUNTRIES.find((c) => belongsToCountry(cand, c));
   const eligible = cand.year >= MIN_YEAR_COMMITS && cand.year <= MAX_COMMITS_PER_YEAR;
 
-  let local: LeaderboardResponse | undefined;
-  if (country) local = (await getLeaderboard(country.code, { token: opts.token, fetchFn, now: nowMs })) as LeaderboardResponse;
-  const world = peekLeaderboard('world'); // only if already cached (building it takes a while)
-
-  const mk = (key: 'year' | 'half') => {
-    const commits = cand[key];
-    const ok = eligible && commits > 0;
-    return {
-      commits,
-      country: local?.success ? placeIn(local[key], commits, ok) : { available: false as const },
-      world: world?.success ? placeIn(world[key], commits, ok) : { available: false as const },
-    };
-  };
+  // Placement against the lists is done in the browser from the (cached) leaderboard responses:
+  // building a country list can take most of a minute, which must not hold this quick lookup back.
+  const mk = (key: 'year' | 'half') => ({ commits: cand[key] });
 
   return {
     success: true as const,
@@ -651,7 +641,6 @@ export async function getUserRank(
         : `You need ${MIN_YEAR_COMMITS - cand.year} more public commits in the last 12 months to be listed.`,
     year: mk('year'),
     half: mk('half'),
-    listError: local && !local.success ? local.error : null,
     generatedAt: new Date(nowMs).toISOString(),
   };
 }
