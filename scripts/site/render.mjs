@@ -61,6 +61,17 @@ const THEME_INIT = `(function(){try{var t=localStorage.getItem('dropgit_theme');
 
 const THEME_TOGGLE = `(function(){var b=document.getElementById('theme-toggle');if(!b)return;b.addEventListener('click',function(){var r=document.documentElement;var d=r.classList.toggle('dark');try{localStorage.setItem('dropgit_theme',d?'dark':'light');}catch(e){}});})();`;
 
+// [href, label, group] — tools open the app (deep links), pages are the prerendered content pages
+const NAV_LINKS = [
+  ['/', 'Downloader', 'tool'],
+  ['/?tab=user-checker', 'Username Checker', 'tool'],
+  ['/?tab=recap', 'Year Recap', 'tool'],
+  ['/?tab=leaderboards', 'Leaderboards', 'tool'],
+  ['/?tab=link-preview', 'Link Preview', 'tool'],
+  ['/blog', 'Blog', 'page'],
+  ['/about', 'About', 'page'],
+];
+
 function formatDate(iso) {
   const d = new Date(iso + 'T00:00:00Z');
   return d.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' });
@@ -104,13 +115,16 @@ function layout({ title, description, urlPath, body, jsonLd, ogType = 'website' 
           <span class="brand-mark">${ARROW_ICON}</span>
           <span class="brand-name">${SITE.name}</span>
         </a>
-        <nav class="header-nav" aria-label="Main">
-          <a href="/">Downloader</a>
-          <a href="/blog">Blog</a>
-          <a href="/about">About</a>
-          <button id="theme-toggle" type="button" class="theme-btn" aria-label="Toggle dark mode">Theme</button>
-        </nav>
+        <button id="theme-toggle" type="button" class="theme-btn" aria-label="Toggle dark mode">Theme</button>
       </div>
+      <nav class="tool-nav" aria-label="Main">
+        <div class="container tool-nav-inner">
+${NAV_LINKS.map(([href, label, group]) => {
+  const active = href === '/blog' ? urlPath.startsWith('/blog') : href === '/about' ? urlPath === '/about' : false;
+  return `          <a href="${href}" class="${group === 'page' ? 'nav-page' : 'nav-tool'}${active ? ' is-active' : ''}"${active ? ' aria-current="page"' : ''}>${label}</a>`;
+}).join('\n')}
+        </div>
+      </nav>
     </header>
     <main class="container">
 ${body}
@@ -119,6 +133,10 @@ ${body}
       <div class="container footer-inner">
         <div class="footer-links">
           <a href="/">Downloader</a>
+          <a href="/?tab=user-checker">Username Checker</a>
+          <a href="/?tab=recap">Year Recap</a>
+          <a href="/?tab=leaderboards">Leaderboards</a>
+          <a href="/?tab=link-preview">Link Preview</a>
           <a href="/blog">Blog</a>
           <a href="/about">About</a>
           <a href="/contact">Contact</a>
