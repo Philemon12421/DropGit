@@ -1,28 +1,23 @@
 import type { RankResponse } from '../types/index.ts';
 
+const DOWN = 'Rank lookup is temporarily unavailable. Please try again shortly.';
+
 /** "Your rank": places one account against the leaderboards. scope = country code, 'auto' or 'world'. */
 export async function fetchRank(user: string, scope = 'auto'): Promise<RankResponse> {
   try {
     const res = await fetch(`/api/leaderboard?rank=${encodeURIComponent(user)}&scope=${encodeURIComponent(scope)}`);
     const data = (await res.json().catch(() => null)) as RankResponse | null;
-    // An older server/routes/api.ts treats ?scope=auto as a country and answers "Unknown country"
-    if (data && data.success === false && /unknown country/i.test(data.error || '')) {
-      return {
-        success: false,
-        error:
-          'Your server is still running the old server/routes/api.ts (it does not know the rank feature yet). Replace server/routes/api.ts with the latest version and redeploy.',
-      };
+    if (data && data.success) return data;
+    if (data && data.success === false) {
+      // Messages meant for the person (bad name / unknown user) pass through; anything technical is hidden.
+      if (data.code === 'BAD_REQUEST' || data.code === 'NOT_FOUND') return data;
+      console.warn('[DropGit] rank error:', data.code, data.error);
+      return { success: false, error: /unknown country/i.test(data.error || '') || data.code === 'NO_TOKEN' ? DOWN : 'GitHub is busy right now. Please try again in a minute.' };
     }
-    if (data && typeof data.success === 'boolean') return data;
-    if (res.status === 404) {
-      return {
-        success: false,
-        error:
-          'The rank service was not found on this server. Replace server/routes/api.ts and server/services/leaderboard.ts with the latest versions and redeploy. Then /api/leaderboard?rank=YOURNAME should show JSON.',
-      };
-    }
-    return { success: false, error: `Rank service returned HTTP ${res.status}.` };
-  } catch {
-    return { success: false, error: 'Could not reach the rank service. Check your connection and try again.' };
+    console.warn('[DropGit] rank request returned HTTP', res.status);
+    return { success: false, error: res.status === 504 || res.status === 502 ? 'That took too long. Please try again.' : DOWN };
+  } catch (err) {
+    console.warn('[DropGit] rank request failed', err);
+    return { success: false, error: 'Could not reach the server. Check your connection and try again.' };
   }
 }
