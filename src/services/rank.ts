@@ -5,6 +5,14 @@ export async function fetchRank(user: string, scope = 'auto'): Promise<RankRespo
   try {
     const res = await fetch(`/api/leaderboard?rank=${encodeURIComponent(user)}&scope=${encodeURIComponent(scope)}`);
     const data = (await res.json().catch(() => null)) as RankResponse | null;
+    // An older server/routes/api.ts treats ?scope=auto as a country and answers "Unknown country"
+    if (data && data.success === false && /unknown country/i.test(data.error || '')) {
+      return {
+        success: false,
+        error:
+          'Your server is still running the old server/routes/api.ts (it does not know the rank feature yet). Replace server/routes/api.ts with the latest version and redeploy.',
+      };
+    }
     if (data && typeof data.success === 'boolean') return data;
     if (res.status === 404) {
       return {
