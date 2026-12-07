@@ -55,7 +55,7 @@ const Place: React.FC<{ label: React.ReactNode; p: RankPlacement; eligible: bool
           </div>
           {p.nextLogin ? (
             <p className="mt-1 text-xs text-neutral-600 dark:text-neutral-300">
-              <b className="tabular-nums">{fmt(p.commitsToNext)}</b> more commits to pass <span className="font-mono">@{p.nextLogin}</span> (#{p.nextRank})
+              <b className="tabular-nums">{fmt(p.commitsToNext)}</b> more contributions to pass <span className="font-mono">@{p.nextLogin}</span> (#{p.nextRank})
             </p>
           ) : (
             <p className="mt-1 text-xs font-semibold text-emerald-600 dark:text-emerald-400">You lead this list 🎉</p>
@@ -68,7 +68,7 @@ const Place: React.FC<{ label: React.ReactNode; p: RankPlacement; eligible: bool
             {!eligible
               ? 'Reach the yearly bar below to be listed.'
               : p.commitsToEnter > 0
-                ? <><b className="tabular-nums">{fmt(p.commitsToEnter)}</b> more commits to enter the list.</>
+                ? <><b className="tabular-nums">{fmt(p.commitsToEnter)}</b> more contributions to enter the list.</>
                 : 'Not listed yet.'}
           </p>
         </>
@@ -81,7 +81,7 @@ const Window: React.FC<{ title: string; commits: number; country: RankPlacement;
   <div>
     <div className="flex items-baseline justify-between mb-2">
       <h4 className="text-sm font-bold text-neutral-900 dark:text-white">{title}</h4>
-      <span className="text-xs text-neutral-500 dark:text-neutral-400"><b className="tabular-nums text-neutral-900 dark:text-white">{fmt(commits)}</b> public commits</span>
+      <span className="text-xs text-neutral-500 dark:text-neutral-400"><b className="tabular-nums text-neutral-900 dark:text-white">{fmt(commits)}</b> contributions</span>
     </div>
     <div className="grid grid-cols-2 gap-2">
       <Place label={countryName || 'Country'} p={country} eligible={eligible} loading={loading} />
@@ -194,7 +194,7 @@ export const YourRank: React.FC<YourRankProps> = ({ onRecap, onShowCountry }) =>
             <div className="flex items-center justify-between text-xs mb-1.5">
               <span className="font-semibold text-neutral-700 dark:text-neutral-200 inline-flex items-center gap-1">
                 {res.eligible && <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" />}
-                {fmt(yearCommits)} / {fmt(bar)} commits in 12 months
+                {fmt(yearCommits)} / {fmt(bar)} contributions in 12 months
               </span>
               <span className="tabular-nums text-neutral-500 dark:text-neutral-400">{pct}%</span>
             </div>
