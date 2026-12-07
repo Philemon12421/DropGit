@@ -16,21 +16,21 @@ interface LeaderboardsPageProps {
 
 const fmtDate = (iso?: string) => (iso ? new Date(iso).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }) : '');
 
-function useLeaderboard(scope: string) {
+function useLeaderboard(scope: string, nonce = 0) {
   const [state, setState] = useState<{ loading: boolean; data: LeaderboardResponse | null }>({ loading: true, data: null });
   useEffect(() => {
     let alive = true;
     setState({ loading: true, data: null });
     fetchLeaderboard(scope).then((data) => alive && setState({ loading: false, data }));
     return () => { alive = false; };
-  }, [scope]);
+  }, [scope, nonce]);
   return state;
 }
 
 const Skeleton: React.FC = () => (
   <div className="glass-panel rounded-2xl border border-black/10 dark:border-white/10 p-6">
     <div className="flex items-center gap-2 text-sm text-neutral-500 dark:text-neutral-400 mb-4">
-      <Loader2 className="w-4 h-4 animate-spin" /> Ranking developers… first load can take a few seconds.
+      <Loader2 className="w-4 h-4 animate-spin" /> Ranking developers… the first load of a country can take a minute.
     </div>
     <div className="space-y-2">
       {Array.from({ length: 5 }).map((_, i) => (
@@ -40,12 +40,15 @@ const Skeleton: React.FC = () => (
   </div>
 );
 
-const ErrorBox: React.FC<{ data: LeaderboardResponse }> = ({ data }) => (
+const ErrorBox: React.FC<{ data: LeaderboardResponse; onRetry: () => void }> = ({ data, onRetry }) => (
   <div role="alert" className="p-5 rounded-2xl bg-amber-500/10 border border-amber-500/25 text-amber-900 dark:text-amber-200 text-sm flex items-start gap-3">
     <AlertTriangle className="w-5 h-5 shrink-0 mt-0.5" />
-    <div>
-      <p className="font-semibold mb-1">{data.code === 'NO_TOKEN' ? 'Leaderboards need a GitHub token' : 'Could not load this leaderboard'}</p>
+    <div className="flex-1">
+      <p className="font-semibold mb-1">This list isn’t ready yet</p>
       <p className="opacity-90 leading-relaxed">{data.error}</p>
+      <button type="button" onClick={onRetry} className="mt-3 inline-flex items-center min-h-[40px] px-4 text-xs font-semibold rounded-lg bg-amber-500/20 hover:bg-amber-500/30 transition-colors">
+        Try again
+      </button>
     </div>
   </div>
 );
@@ -58,12 +61,13 @@ interface ScopeSectionProps {
 }
 
 const ScopeSection: React.FC<ScopeSectionProps> = ({ heading, scope, onInspect, onRecap }) => {
-  const { loading, data } = useLeaderboard(scope);
+  const [nonce, setNonce] = useState(0);
+  const { loading, data } = useLeaderboard(scope, nonce);
   return (
     <div className="space-y-4">
       <h3 className="text-xl sm:text-2xl font-extrabold tracking-tight text-neutral-900 dark:text-white">{heading}</h3>
       {loading && <Skeleton />}
-      {!loading && data && !data.success && <ErrorBox data={data} />}
+      {!loading && data && !data.success && <ErrorBox data={data} onRetry={() => setNonce((n) => n + 1)} />}
       {!loading && data?.success && (
         <div className="grid grid-cols-1 xl:grid-cols-2 gap-4 sm:gap-6 items-start">
           <LeaderboardList
