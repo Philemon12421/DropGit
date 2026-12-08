@@ -152,7 +152,7 @@ The repo is ready to deploy as is.
 
 ## License
 
-Licensed under the [Apache License 2.0](LICENSE).
+Licensed under the [Apache License 2.0](LICENSE). See [NOTICE](NOTICE) for attribution.
 
 <div align="center">
   <br />
