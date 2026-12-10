@@ -17,13 +17,12 @@ const ASSISTANTS = [
   { name: 'Gemini', icon: '/ai/gemini.svg', href: 'https://gemini.google.com/app', copy: true },
 ] as const;
 
+// Tries the .svg, then a .png with the same name, then falls back to the first letter.
 const AiIcon: React.FC<{ src: string; name: string }> = ({ src, name }) => {
-  const [failed, setFailed] = useState(false);
-  return failed ? (
-    <span className="text-[13px] font-extrabold">{name[0]}</span>
-  ) : (
-    <img src={src} alt="" width={22} height={22} className="w-[22px] h-[22px] object-contain" onError={() => setFailed(true)} />
-  );
+  const [step, setStep] = useState(0);
+  if (step >= 2) return <span className="text-[13px] font-extrabold">{name[0]}</span>;
+  const file = step === 0 ? src : src.replace(/\.svg$/, '.png');
+  return <img src={file} alt="" width={22} height={22} className="w-[22px] h-[22px] object-contain" onError={() => setStep((n) => n + 1)} />;
 };
 
 const AskAi: React.FC = () => {
