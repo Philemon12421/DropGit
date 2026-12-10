@@ -136,10 +136,10 @@ ${body}
     <footer class="site-footer">
       <div class="container footer-inner">
         <div class="ask-ai"><span>Ask AI about DropGit</span>
-          <a href="https://chatgpt.com/?q=${ASK_Q}" target="_blank" rel="noopener noreferrer" aria-label="Ask ChatGPT about DropGit"><img src="/ai/chatgpt.svg" alt="" width="22" height="22" onerror="this.replaceWith('C')"></a>
-          <a href="https://claude.ai/new?q=${ASK_Q}" target="_blank" rel="noopener noreferrer" aria-label="Ask Claude about DropGit"><img src="/ai/claude.svg" alt="" width="22" height="22" onerror="this.replaceWith('C')"></a>
-          <a href="https://www.perplexity.ai/search?q=${ASK_Q}" target="_blank" rel="noopener noreferrer" aria-label="Ask Perplexity about DropGit"><img src="/ai/perplexity.svg" alt="" width="22" height="22" onerror="this.replaceWith('P')"></a>
-          <a href="https://gemini.google.com/app" target="_blank" rel="noopener noreferrer" aria-label="Ask Gemini about DropGit" title="Open Gemini and paste your question"><img src="/ai/gemini.svg" alt="" width="22" height="22" onerror="this.replaceWith('G')"></a>
+          <a href="https://chatgpt.com/?q=${ASK_Q}" target="_blank" rel="noopener noreferrer" aria-label="Ask ChatGPT about DropGit"><img src="/ai/chatgpt.svg" alt="" width="22" height="22" onerror="if(!this.dataset.t){this.dataset.t=1;this.src=this.src.replace('.svg','.png')}else{this.replaceWith('C')}"></a>
+          <a href="https://claude.ai/new?q=${ASK_Q}" target="_blank" rel="noopener noreferrer" aria-label="Ask Claude about DropGit"><img src="/ai/claude.svg" alt="" width="22" height="22" onerror="if(!this.dataset.t){this.dataset.t=1;this.src=this.src.replace('.svg','.png')}else{this.replaceWith('C')}"></a>
+          <a href="https://www.perplexity.ai/search?q=${ASK_Q}" target="_blank" rel="noopener noreferrer" aria-label="Ask Perplexity about DropGit"><img src="/ai/perplexity.svg" alt="" width="22" height="22" onerror="if(!this.dataset.t){this.dataset.t=1;this.src=this.src.replace('.svg','.png')}else{this.replaceWith('P')}"></a>
+          <a href="https://gemini.google.com/app" target="_blank" rel="noopener noreferrer" aria-label="Ask Gemini about DropGit" title="Open Gemini and paste your question"><img src="/ai/gemini.svg" alt="" width="22" height="22" onerror="if(!this.dataset.t){this.dataset.t=1;this.src=this.src.replace('.svg','.png')}else{this.replaceWith('G')}"></a>
         </div>
         <div class="footer-links">
           <a href="/">Downloader</a>
