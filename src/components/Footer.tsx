@@ -1,9 +1,67 @@
 import React from 'react';
-import { ArrowDownToLine, ExternalLink, Star, Heart } from 'lucide-react';
+import { useState } from 'react';
+import { ArrowDownToLine, ExternalLink, Star, Heart, Check } from 'lucide-react';
 
-interface FooterProps {
-  onScrollToTop: () => void;
-}
+const SITE = 'https://dropgit.vercel.app';
+const PROMPT =
+  `Tell me about DropGit (${SITE}): what it does, who it is for and how to use it. ` +
+  `It downloads GitHub folders and files as a ZIP, checks usernames, makes year recaps, ranks top contributors by country and previews links.`;
+const q = encodeURIComponent(PROMPT);
+
+// Assistants that accept a ready-made question in the URL. Gemini has no such link, so we copy the question instead.
+// Logo files live in public/ai/ (chatgpt.svg, claude.svg, gemini.svg, perplexity.svg).
+const ASSISTANTS = [
+  { name: 'ChatGPT', icon: '/ai/chatgpt.svg', href: `https://chatgpt.com/?q=${q}` },
+  { name: 'Claude', icon: '/ai/claude.svg', href: `https://claude.ai/new?q=${q}` },
+  { name: 'Perplexity', icon: '/ai/perplexity.svg', href: `https://www.perplexity.ai/search?q=${q}` },
+  { name: 'Gemini', icon: '/ai/gemini.svg', href: 'https://gemini.google.com/app', copy: true },
+] as const;
+
+const AiIcon: React.FC<{ src: string; name: string }> = ({ src, name }) => {
+  const [failed, setFailed] = useState(false);
+  return failed ? (
+    <span className="text-[13px] font-extrabold">{name[0]}</span>
+  ) : (
+    <img src={src} alt="" width={22} height={22} className="w-[22px] h-[22px] object-contain" onError={() => setFailed(true)} />
+  );
+};
+
+const AskAi: React.FC = () => {
+  const [copied, setCopied] = useState(false);
+  const onGemini = () => {
+    try { navigator.clipboard?.writeText(PROMPT); } catch { /* ignore */ }
+    setCopied(true);
+    window.setTimeout(() => setCopied(false), 4000);
+  };
+  return (
+    <div className="pt-1">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+        <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-slate-500 dark:text-slate-400">Ask AI about DropGit</p>
+        <div className="flex items-center gap-2.5">
+          {ASSISTANTS.map((a) => (
+            <a
+              key={a.name}
+              href={a.href}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={`Ask ${a.name} about DropGit`}
+              title={'copy' in a ? 'Copies the question, then opens Gemini: paste it there' : `Ask ${a.name} about DropGit`}
+              onClick={'copy' in a ? onGemini : undefined}
+              className="w-10 h-10 rounded-full flex items-center justify-center bg-black/[0.06] dark:bg-white/10 text-neutral-700 dark:text-neutral-200 hover:bg-black/10 dark:hover:bg-white/20 hover:scale-105 active:scale-95 transition"
+            >
+              <AiIcon src={a.icon} name={a.name} />
+            </a>
+          ))}
+        </div>
+      </div>
+      {copied && (
+        <p role="status" className="mt-2 inline-flex items-center gap-1 text-emerald-600 dark:text-emerald-400">
+          <Check className="w-3.5 h-3.5" /> Question copied. Paste it into Gemini.
+        </p>
+      )}
+    </div>
+  );
+};
 
 export const Footer: React.FC<FooterProps> = ({ onScrollToTop }) => {
   return (
@@ -35,6 +93,8 @@ export const Footer: React.FC<FooterProps> = ({ onScrollToTop }) => {
               <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
               <span>A product of <strong className="font-semibold text-neutral-900 dark:text-white">Drenchack Tech Company</strong></span>
             </div>
+
+            <AskAi />
 
             {/* Star this repo button */}
             <div className="pt-1">
