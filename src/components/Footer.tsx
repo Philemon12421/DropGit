@@ -9,20 +9,32 @@ const PROMPT =
 const q = encodeURIComponent(PROMPT);
 
 // Assistants that accept a ready-made question in the URL. Gemini has no such link, so we copy the question instead.
-// Logo files live in public/ai/ (chatgpt.svg, claude.svg, gemini.svg, perplexity.svg).
+// Logos are loaded from the open-source Lobe Icons set on a CDN, so no files need to be saved in the project.
+const ICON_CDN = 'https://unpkg.com/@lobehub/icons-static-svg@latest/icons/';
 const ASSISTANTS = [
-  { name: 'ChatGPT', icon: '/ai/chatgpt.svg', href: `https://chatgpt.com/?q=${q}` },
-  { name: 'Claude', icon: '/ai/claude.svg', href: `https://claude.ai/new?q=${q}` },
-  { name: 'Perplexity', icon: '/ai/perplexity.svg', href: `https://www.perplexity.ai/search?q=${q}` },
-  { name: 'Gemini', icon: '/ai/gemini.svg', href: 'https://gemini.google.com/app', copy: true },
+  { name: 'ChatGPT', icon: `${ICON_CDN}openai.svg`, mono: true, href: `https://chatgpt.com/?q=${q}` },
+  { name: 'Claude', icon: `${ICON_CDN}claude-color.svg`, mono: false, href: `https://claude.ai/new?q=${q}` },
+  { name: 'Perplexity', icon: `${ICON_CDN}perplexity-color.svg`, mono: false, href: `https://www.perplexity.ai/search?q=${q}` },
+  { name: 'Gemini', icon: `${ICON_CDN}gemini-color.svg`, mono: false, href: 'https://gemini.google.com/app', copy: true },
 ] as const;
 
-// Tries the .svg, then a .png with the same name, then falls back to the first letter.
-const AiIcon: React.FC<{ src: string; name: string }> = ({ src, name }) => {
-  const [step, setStep] = useState(0);
-  if (step >= 2) return <span className="text-[13px] font-extrabold">{name[0]}</span>;
-  const file = step === 0 ? src : src.replace(/\.svg$/, '.png');
-  return <img src={file} alt="" width={22} height={22} className="w-[22px] h-[22px] object-contain" onError={() => setStep((n) => n + 1)} />;
+// Shows the logo; if the CDN is unreachable it falls back to the first letter.
+const AiIcon: React.FC<{ src: string; name: string; mono: boolean }> = ({ src, name, mono }) => {
+  const [failed, setFailed] = useState(false);
+  if (failed) return <span className="text-[13px] font-extrabold">{name[0]}</span>;
+  return (
+    <img
+      src={src}
+      alt=""
+      width={22}
+      height={22}
+      loading="lazy"
+      decoding="async"
+      referrerPolicy="no-referrer"
+      className={`w-[22px] h-[22px] object-contain ${mono ? 'dark:invert' : ''}`}
+      onError={() => setFailed(true)}
+    />
+  );
 };
 
 const AskAi: React.FC = () => {
@@ -48,7 +60,7 @@ const AskAi: React.FC = () => {
               onClick={'copy' in a ? onGemini : undefined}
               className="w-10 h-10 rounded-full flex items-center justify-center bg-black/[0.06] dark:bg-white/10 text-neutral-700 dark:text-neutral-200 hover:bg-black/10 dark:hover:bg-white/20 hover:scale-105 active:scale-95 transition"
             >
-              <AiIcon src={a.icon} name={a.name} />
+              <AiIcon src={a.icon} name={a.name} mono={a.mono} />
             </a>
           ))}
         </div>
