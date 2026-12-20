@@ -16,11 +16,11 @@ interface ToolTabsProps {
 }
 
 /**
- * Tool switcher. Phones: five equal icon+label cells that always fit (no sideways scrolling).
- * Tablets and up: labelled pills. Hidden on desktop where the sidebar does the job.
+ * Tool switcher for tablets: labelled pills. Phones use the floating MobileDock at the bottom instead,
+ * and desktop uses the sidebar.
  */
 export const ToolTabs: React.FC<ToolTabsProps> = ({ activeTab, onChangeTab }) => (
-  <div className="flex justify-center mb-6 lg:hidden">
+  <div className="hidden sm:flex justify-center mb-6 lg:hidden">
     <div
       role="tablist"
       aria-label="DropGit tools"
