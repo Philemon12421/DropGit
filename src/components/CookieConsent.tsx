@@ -79,7 +79,7 @@ export const CookieConsent: React.FC = () => {
   return (
     <>
       {/* Bottom Floating Banner */}
-      <div className="fixed bottom-3 sm:bottom-5 left-3 sm:left-6 right-3 sm:right-6 max-w-4xl mx-auto z-40 animate-in fade-in slide-in-from-bottom-5 duration-300">
+      <div className="fixed bottom-[6.5rem] lg:bottom-5 left-3 sm:left-6 right-3 sm:right-6 max-w-4xl mx-auto z-40 animate-in fade-in slide-in-from-bottom-5 duration-300">
         <div className="glass-dropdown p-4 sm:p-5 rounded-2xl shadow-2xl border border-black/10 dark:border-white/10 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
           <div className="flex items-start gap-3 min-w-0">
             <div className="w-8 h-8 rounded-lg bg-black/5 dark:bg-white/10 flex items-center justify-center shrink-0 mt-0.5">
