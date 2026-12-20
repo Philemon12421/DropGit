@@ -11,6 +11,7 @@ import { Faq } from './components/Faq.tsx';
 import { Footer } from './components/Footer.tsx';
 import { CookieConsent } from './components/CookieConsent.tsx';
 import { OfflineIndicator } from './components/OfflineIndicator.tsx';
+import { MobileDock } from './components/MobileDock.tsx';
 import { analyzeUrl, triggerBrowserDownload } from './services/api.ts';
 import {
   packageAndDownloadFiles,
@@ -310,7 +311,7 @@ export default function App() {
       />
 
       {/* Page column (offset by the fixed sidebar on desktop) */}
-      <div className="min-h-screen flex flex-col lg:pl-64">
+      <div className="min-h-screen flex flex-col lg:pl-64 pb-28 lg:pb-0">
       {/* Main Content View */}
       <main className="flex-1">
         <Suspense fallback={<PageSkeleton />}>
@@ -490,6 +491,7 @@ export default function App() {
       />
 
       {/* Offline Status Toast */}
+      <MobileDock activeTab={activeTab} onChangeTab={(tab) => { setActiveTab(tab); window.scrollTo({ top: 0, behavior: 'smooth' }); }} />
       <OfflineIndicator />
 
       {/* Cookie & Storage Consent Banner */}
