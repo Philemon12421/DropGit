@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Search, Clapperboard, ExternalLink } from 'lucide-react';
 import type { LeaderboardEntry } from '../../types/index.ts';
+import { currentSeason } from '../../services/recapSeason.ts';
 
 interface LeaderboardListProps {
   title: string;
@@ -141,13 +142,15 @@ export const LeaderboardList: React.FC<LeaderboardListProps> = ({
                     >
                       Profile <ExternalLink className="w-2.5 h-2.5" />
                     </a>
-                    <button
-                      type="button"
-                      onClick={() => onRecap(e.login)}
-                      className="inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-semibold rounded-md border border-black/10 dark:border-white/15 text-neutral-700 dark:text-neutral-300 hover:bg-black/5 dark:hover:bg-white/10"
-                    >
-                      <Clapperboard className="w-2.5 h-2.5" /> Recap
-                    </button>
+                    {currentSeason() && (
+                      <button
+                        type="button"
+                        onClick={() => onRecap(e.login)}
+                        className="inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-semibold rounded-md border border-black/10 dark:border-white/15 text-neutral-700 dark:text-neutral-300 hover:bg-black/5 dark:hover:bg-white/10"
+                      >
+                        <Clapperboard className="w-2.5 h-2.5" /> Recap
+                      </button>
+                    )}
                   </div>
                 </div>
 
