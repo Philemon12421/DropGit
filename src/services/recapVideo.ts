@@ -8,10 +8,10 @@ import { recapSound } from './recapSound.ts';
 // Fallback (no WebCodecs): MediaRecorder in real time, paused while the tab is hidden.
 
 const FPS = 30;
-const ANIM_MS = 1300; // same entrance animation as the on-screen viewer
-const HOLD_MS = 2600; // how long each slide stays on screen after it animates in
-const SLIDE_SEC = (ANIM_MS + HOLD_MS) / 1000;
-const SLIDE_FRAMES = Math.round(SLIDE_SEC * FPS);
+
+const seconds = (s: Slide) => (s.animMs + s.holdMs) / 1000;
+/** When each slide begins, in seconds; the extra last entry is the length of the video. */
+const startTimes = (slides: Slide[]) => slides.reduce((all, s) => [...all, all[all.length - 1] + seconds(s)], [0]);
 
 export interface VideoResult { blob: Blob; ext: string; hasAudio: boolean }
 
@@ -23,15 +23,19 @@ export function canRecordVideo(): boolean {
 
 /** Draws frame number `f` of the whole video. */
 function paint(ctx: CanvasRenderingContext2D, f: number, slides: Slide[], stats: RecapStats, avatar: HTMLImageElement | null) {
-  const i = Math.min(slides.length - 1, Math.floor(f / SLIDE_FRAMES));
-  const t = Math.min(1, (((f - i * SLIDE_FRAMES) / FPS) * 1000) / ANIM_MS);
-  drawSlide(ctx, slides[i], stats, avatar, t);
+  const starts = startTimes(slides);
+  let i = 0;
+  while (i < slides.length - 1 && f / FPS >= starts[i + 1] - 1e-6) i++;
+  const time = Math.max(0, f / FPS - starts[i]);
+  drawSlide(ctx, slides[i], stats, avatar, Math.min(1, (time * 1000) / slides[i].animMs), time);
 }
 
 function soundtrack(slides: Slide[], stats: RecapStats) {
-  const starts = slides.map((_, i) => i * SLIDE_SEC);
-  const chimes = starts.filter((_, i) => milestoneFor(slides[i], stats)?.big).map((t) => t + 0.65);
-  return recapSound.renderSoundtrack(slides.length * SLIDE_SEC, starts.slice(1), chimes);
+  const starts = startTimes(slides);
+  const chimes = slides.flatMap((s, i) =>
+    s.occasion ? [starts[i] + 0.4] : milestoneFor(s, stats)?.big ? [starts[i] + 0.65] : []
+  );
+  return recapSound.renderSoundtrack(starts[slides.length], starts.slice(1, slides.length), chimes);
 }
 
 function slice(src: AudioBuffer, from: number, length: number): AudioBuffer {
@@ -189,7 +193,7 @@ export async function recordRecapVideo(
   await document.fonts?.ready;
 
   const draw = (f: number) => paint(ctx, f, slides, stats, avatar);
-  const frames = slides.length * SLIDE_FRAMES;
+  const frames = Math.round(startTimes(slides)[slides.length] * FPS);
   const audio = await soundtrack(slides, stats);
 
   try {
