@@ -36,6 +36,7 @@ const SEASONS: SeasonRule[] = [
   },
   { label: 'Mid-year recap', window: () => [[6, 15], [7, 15]], recapYear: thisYear },
   { label: 'Programmers\u2019 Day recap', window: () => [[9, 11], [9, 15]], recapYear: thisYear },
+  { label: 'Hacktoberfest recap', window: () => [[10, 1], [10, 31]], recapYear: thisYear },
 ];
 
 export function currentSeason(now: Date = new Date()): Season | null {
