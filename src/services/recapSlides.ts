@@ -365,7 +365,6 @@ function drawIntro(ctx: CanvasRenderingContext2D, s: RecapStats, p: Pal, avatar:
       text(ctx, 'longest streak', 736, 766, { size: 26, weight: 800, color: NAVY });
     })
   );
-  reveal(ctx, t, 0.75, () => text(ctx, 'Tap to start  →', 80, 1225, { size: 30, weight: 800, color: LIME }), 10);
 }
 
 function drawTotal(ctx: CanvasRenderingContext2D, s: RecapStats, p: Pal, t: number) {
@@ -543,7 +542,7 @@ function drawLanguages(ctx: CanvasRenderingContext2D, s: RecapStats, p: Pal, t: 
   kicker(ctx, 'Your top languages', p);
   const top = s.languages[0];
   reveal(ctx, t, 0.05, () => {
-    text(ctx, top.language, 80, 440, { size: fit(ctx, top.language, 800, 160, 920), weight: 800, heavy: true });
+    text(ctx, top.language, 80, 440, { size: fit(ctx, top.language, 800, 160, 920), weight: 800, color: p.ink, heavy: true });
     text(ctx, `was your #1 language in ${s.year}`, 80, 505, { size: 40, weight: 700, color: p.muted });
   });
 
@@ -601,7 +600,7 @@ function drawRepos(ctx: CanvasRenderingContext2D, s: RecapStats, p: Pal, t: numb
 function drawActivity(ctx: CanvasRenderingContext2D, s: RecapStats, p: Pal, t: number) {
   kicker(ctx, 'Shipping code', p);
   reveal(ctx, t, 0.03, () =>
-    text(ctx, 'Commits & pull requests', 80, 350, { size: fit(ctx, 'Commits & pull requests', 800, 66, 920), weight: 800, heavy: true })
+    text(ctx, 'Commits & pull requests', 80, 350, { size: fit(ctx, 'Commits & pull requests', 800, 66, 920), weight: 800, color: p.ink, heavy: true })
   );
   const rows: [string, number | undefined, string, number][] = [
     ['Commits', s.commits, NAVY, -2],
