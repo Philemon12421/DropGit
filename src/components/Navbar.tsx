@@ -3,7 +3,7 @@ import {
   ArrowDownToLine, Moon, Sun, History, Settings, Menu, X, Star, BookOpen, HelpCircle, Newspaper, Workflow,
 } from 'lucide-react';
 import { PWAInstallButton } from './PWAInstallButton.tsx';
-import { TOOLS } from './ToolTabs.tsx';
+import { visibleTools } from './ToolTabs.tsx';
 import type { AppTab } from '../types/index.ts';
 
 interface NavbarProps {
@@ -77,7 +77,7 @@ const SidebarPanel: React.FC<PanelProps> = ({
         <div>
           <p className={sectionLabel}>Tools</p>
           <ul className="space-y-1">
-            {TOOLS.map(({ id, label, Icon, isNew }) => {
+            {visibleTools(activeTab).map(({ id, label, Icon, isNew }) => {
               const active = activeTab === id;
               return (
                 <li key={id}>
