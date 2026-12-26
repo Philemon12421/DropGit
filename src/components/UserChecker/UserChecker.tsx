@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { currentSeason } from '../../services/recapSeason.ts';
 import {
   Search,
   CheckCircle2,
@@ -430,7 +431,7 @@ export const UserChecker: React.FC<UserCheckerProps> = ({
                     <ExternalLink className="w-3.5 h-3.5" />
                   </a>
 
-                  {onOpenRecap && (
+                  {onOpenRecap && currentSeason() && (
                     <button
                       type="button"
                       onClick={() => onOpenRecap(profile.login)}
