@@ -5,6 +5,7 @@ import { RecapViewer } from './RecapViewer.tsx';
 import { Confetti } from './Confetti.tsx';
 import { HoorayPopup } from './HoorayPopup.tsx';
 import { recapSound } from '../../services/recapSound.ts';
+import { currentSeason, defaultRecapYear } from '../../services/recapSeason.ts';
 import { loadRecapData } from '../../services/recap.ts';
 import { computeRecap } from '../../services/recapStats.ts';
 import { extractUsernameFromInput, isValidGitHubUsername } from '../../services/githubUser.ts';
@@ -29,7 +30,8 @@ export const RecapPage: React.FC<RecapPageProps> = ({
 }) => {
   const thisYear = new Date().getFullYear();
   const [input, setInput] = useState(initialUsername);
-  const [year, setYear] = useState(initialYear && initialYear >= FIRST_YEAR && initialYear <= thisYear ? initialYear : thisYear);
+  const [year, setYear] = useState(initialYear && initialYear >= FIRST_YEAR && initialYear <= thisYear ? initialYear : defaultRecapYear());
+  const season = currentSeason();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [stats, setStats] = useState<RecapStats | null>(null);
@@ -95,10 +97,10 @@ export const RecapPage: React.FC<RecapPageProps> = ({
 
         <div className="text-center max-w-2xl mx-auto mb-8">
           <div className="text-[11px] sm:text-xs font-semibold tracking-wider text-neutral-500 dark:text-neutral-400 mb-3 uppercase">
-            DropGit Recap · Your year in code
+            DropGit Recap · {season?.label ?? 'Your year in code'}
           </div>
           <h2 className="recap-title text-3xl sm:text-5xl font-extrabold tracking-tight text-neutral-900 dark:text-white mb-4 pb-1">
-            Your GitHub Year, in Slides
+            {season?.label === 'Mid-year recap' ? 'Your GitHub Year So Far' : 'Your GitHub Year, in Slides'}
           </h2>
           <p className="text-sm sm:text-base text-neutral-600 dark:text-neutral-300 leading-relaxed text-balance">
             Enter a GitHub username and we turn the year into swipeable slides: contributions,
