@@ -33,6 +33,37 @@ export function formatDayLong(date: string): string {
   return `${MONTH_NAMES[d.getUTCMonth()].slice(0, 3)} ${d.getUTCDate()}`;
 }
 
+// Markup and styling would otherwise outrank the programming language of most web projects.
+const MARKUP = new Set(['HTML', 'CSS', 'SCSS', 'Sass', 'Less']);
+
+/** Every repo gets one vote, split between its languages, so one huge repo cannot swamp the rest. */
+function rankLanguages(repos: RecapRawData['repos']) {
+  const breakdowns = repos.map((r): [string, number][] => {
+    const full = Object.entries(r.languages ?? {});
+    return full.length ? full : r.language ? [[r.language, 1]] : [];
+  });
+  const hasCode = breakdowns.some((b) => b.some(([language]) => !MARKUP.has(language)));
+
+  const tally = new Map<string, { score: number; count: number }>();
+  for (const all of breakdowns) {
+    const used = hasCode ? all.filter(([language]) => !MARKUP.has(language)) : all;
+    const bytes = used.reduce((sum, [, n]) => sum + n, 0);
+    if (!bytes) continue;
+    for (const [language, n] of used) {
+      const entry = tally.get(language) ?? { score: 0, count: 0 };
+      entry.score += n / bytes;
+      entry.count += 1;
+      tally.set(language, entry);
+    }
+  }
+
+  const total = [...tally.values()].reduce((sum, v) => sum + v.score, 0);
+  return [...tally.entries()]
+    .sort(([a, x], [b, y]) => y.score - x.score || y.count - x.count || a.localeCompare(b))
+    .slice(0, 5)
+    .map(([language, v]) => ({ language, count: v.count, share: Math.round((v.score / total) * 100) }));
+}
+
 export function computeRecap(raw: RecapRawData, now: Date = new Date()): RecapStats {
   const year = raw.year;
   const profile = raw.profile;
@@ -123,12 +154,7 @@ export function computeRecap(raw: RecapRawData, now: Date = new Date()): RecapSt
   // Repos: languages among repos pushed or created in the year, top repos by stars.
   const inYear = (iso?: string) => !!iso && iso.startsWith(`${year}-`);
   const activeRepos = raw.repos.filter((r) => !r.isFork && (inYear(r.pushedAt) || inYear(r.createdAt)));
-  const langCounts = new Map<string, number>();
-  for (const r of activeRepos) if (r.language) langCounts.set(r.language, (langCounts.get(r.language) || 0) + 1);
-  const languages = [...langCounts.entries()]
-    .map(([language, count]) => ({ language, count }))
-    .sort((a, b) => b.count - a.count || a.language.localeCompare(b.language))
-    .slice(0, 5);
+  const languages = rankLanguages(activeRepos);
 
   const topRepos = [...raw.repos]
     .filter((r) => !r.isFork)
