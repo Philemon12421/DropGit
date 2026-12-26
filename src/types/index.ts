@@ -176,6 +176,8 @@ export interface RecapRepo {
   stars: number;
   forks: number;
   language?: string;
+  /** Bytes of code per language; missing when it could not be fetched. */
+  languages?: Record<string, number>;
   createdAt: string;
   pushedAt?: string;
   isFork: boolean;
@@ -222,7 +224,7 @@ export interface RecapStats {
   busiestWeekday: number; // 0 = Mon … 6 = Sun
   weekendShare: number; // 0..1
   avgPerActiveDay: number;
-  languages: { language: string; count: number }[];
+  languages: { language: string; count: number; share: number }[]; // share = % of this year's code mix
   topRepos: RecapRepo[];
   newRepos: number;
   starsOnTopRepos: number;
