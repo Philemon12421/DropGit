@@ -15,8 +15,6 @@ interface RecapViewerProps {
   onCelebrate?: (big: boolean) => void;
 }
 
-const ANIM_MS = 1300;
-
 function saveBlob(blob: Blob, filename: string) {
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
@@ -97,9 +95,10 @@ export const RecapViewer: React.FC<RecapViewerProps> = ({ stats, onReset, onCele
     let raf = 0;
     const start = performance.now();
     const frame = (now: number) => {
-      const t = Math.min(1, (now - start) / ANIM_MS);
-      drawSlide(ctx, slide, stats, avatar, t);
-      if (t < 1) raf = requestAnimationFrame(frame);
+      const elapsed = Math.max(0, now - start);
+      const t = Math.min(1, elapsed / slide.animMs);
+      drawSlide(ctx, slide, stats, avatar, t, elapsed / 1000);
+      if (t < 1 || slide.occasion) raf = requestAnimationFrame(frame);
     };
     raf = requestAnimationFrame(frame);
     return () => cancelAnimationFrame(raf);
@@ -111,6 +110,7 @@ export const RecapViewer: React.FC<RecapViewerProps> = ({ stats, onReset, onCele
       firstRender.current = false;
     } else {
       recapSound.whoosh();
+      if (slides[index]?.occasion) recapSound.chime();
     }
     if (!milestone) return;
     const timer = window.setTimeout(() => {
