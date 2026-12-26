@@ -175,6 +175,26 @@ export async function fetchRecapRawData(
     }
   }
 
+  // `language` is only each repo's largest language. Fetch the full breakdown for the repos touched
+  // this year, newest first. The cap protects the API quota, which is small without a token.
+  const inYear = (iso?: string) => !!iso && iso.startsWith(`${year}-`);
+  await Promise.all(
+    repos
+      .filter((r) => !r.isFork && (inYear(r.pushedAt) || inYear(r.createdAt)))
+      .slice(0, opts.token ? 40 : 10)
+      .map(async (r) => {
+        try {
+          const res = await fetchFn(
+            `https://api.github.com/repos/${encodeURIComponent(login)}/${encodeURIComponent(r.name)}/languages`,
+            { headers }
+          );
+          if (res.ok) r.languages = await res.json();
+        } catch {
+          /* keep the primary language */
+        }
+      })
+  );
+
   return {
     success: true,
     year,
