@@ -314,7 +314,7 @@ export interface RankResponse {
   code?: string;
   user?: { login: string; name: string; avatarUrl: string; htmlUrl: string; location: string | null; followers: number };
   country?: { code: string; name: string; detected: boolean } | null;
-  bar?: number;
+  minFollowers?: number;
   maxCommits?: number;
   eligible?: boolean;
   reason?: string | null;
