@@ -1,11 +1,12 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ChevronLeft, ChevronRight, Download, Share2, Link2, Check, Archive, RotateCcw, Volume2, VolumeX, Film } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Download, Share2, Link2, Check, Archive, RotateCcw, Film } from 'lucide-react';
 import type { RecapStats } from '../../types/index.ts';
 import {
   SLIDE_H, SLIDE_W, buildSlides, drawSlide, loadAvatar, milestoneFor, slideToBlob,
 } from '../../services/recapSlides.ts';
 import { canRecordVideo, recordRecapVideo } from '../../services/recapVideo.ts';
 import { recapSound } from '../../services/recapSound.ts';
+import { SoundControls } from './SoundControls.tsx';
 
 interface RecapViewerProps {
   stats: RecapStats;
@@ -35,7 +36,8 @@ export const RecapViewer: React.FC<RecapViewerProps> = ({ stats, onReset, onCele
   const [busy, setBusy] = useState<null | 'one' | 'all' | 'share' | 'video'>(null);
   const [videoPct, setVideoPct] = useState(0);
   const [toast, setToast] = useState<string | null>(null);
-  const [soundOn, setSoundOn] = useState<boolean>(() => recapSound.isEnabled());
+  const [sound, setSound] = useState(() => recapSound.settings);
+  const syncSound = () => setSound(recapSound.settings);
   const [pillKey, setPillKey] = useState(0);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const startX = useRef<number | null>(null);
@@ -60,16 +62,6 @@ export const RecapViewer: React.FC<RecapViewerProps> = ({ stats, onReset, onCele
     recapSound.startAmbient();
     return () => recapSound.stopAmbient();
   }, []);
-
-  const toggleSound = () => {
-    const next = !soundOn;
-    setSoundOn(next);
-    recapSound.setEnabled(next);
-    if (next) {
-      recapSound.unlock();
-      recapSound.startAmbient();
-    }
-  };
 
   // Avatar (CORS-enabled so the canvas stays exportable)
   useEffect(() => {
@@ -186,11 +178,11 @@ export const RecapViewer: React.FC<RecapViewerProps> = ({ stats, onReset, onCele
     setBusy('video');
     setVideoPct(0);
     try {
-      const { blob, ext } = await recordRecapVideo(slides, stats, avatar, (f) => setVideoPct(Math.round(f * 100)));
+      const { blob, ext, hasAudio } = await recordRecapVideo(slides, stats, avatar, (f) => setVideoPct(Math.round(f * 100)));
       saveBlob(blob, `${filePrefix}.${ext}`);
-      flash('Video saved');
+      flash(hasAudio ? 'Video saved with sound' : 'Video saved without sound');
     } catch {
-      flash('Your browser could not record the video');
+      flash('Your browser could not create the video');
     } finally {
       setBusy(null);
     }
@@ -281,16 +273,6 @@ export const RecapViewer: React.FC<RecapViewerProps> = ({ stats, onReset, onCele
 
         <button
           type="button"
-          onClick={toggleSound}
-          aria-pressed={soundOn}
-          aria-label={soundOn ? 'Mute sound' : 'Turn sound on'}
-          className="absolute right-3 bottom-3 w-10 h-10 rounded-full bg-black/45 text-white backdrop-blur flex items-center justify-center hover:bg-black/65 transition-colors"
-        >
-          {soundOn ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4" />}
-        </button>
-
-        <button
-          type="button"
           onClick={() => go(-1)}
           disabled={index === 0}
           aria-label="Previous slide"
@@ -330,6 +312,8 @@ export const RecapViewer: React.FC<RecapViewerProps> = ({ stats, onReset, onCele
         ))}
       </div>
 
+      <SoundControls settings={sound} onChange={syncSound} onError={flash} disabled={busy === 'video'} />
+
       {/* Actions */}
       <div className="mt-5 grid grid-cols-2 sm:flex sm:flex-wrap sm:justify-center gap-2.5 max-w-xl mx-auto">
         <button
@@ -367,7 +351,7 @@ export const RecapViewer: React.FC<RecapViewerProps> = ({ stats, onReset, onCele
             className="inline-flex items-center justify-center gap-2 px-4 min-h-[46px] text-sm font-medium border border-neutral-300 dark:border-neutral-700 hover:bg-black/5 dark:hover:bg-white/5 disabled:opacity-60 rounded-xl text-neutral-800 dark:text-neutral-200 transition-colors"
           >
             <Film className="w-4 h-4" />
-            <span>{busy === 'video' ? `Recording ${videoPct}%` : 'Save as video'}</span>
+            <span>{busy === 'video' ? `Creating ${videoPct}%` : 'Save as video'}</span>
           </button>
         )}
         <button
@@ -398,7 +382,7 @@ export const RecapViewer: React.FC<RecapViewerProps> = ({ stats, onReset, onCele
 
       {busy === 'video' && (
         <p className="mt-3 text-center text-xs text-neutral-500 dark:text-neutral-400">
-          Recording your recap in real time. Keep this tab open until it finishes.
+          Creating a video of all {slides.length} slides. Keep this tab open until it finishes.
         </p>
       )}
 
