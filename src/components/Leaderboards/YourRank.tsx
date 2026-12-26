@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Search, Loader2, Target, Trophy, Clapperboard, ExternalLink, Globe2, AlertTriangle, CheckCircle2 } from 'lucide-react';
 import { fetchRank } from '../../services/rank.ts';
+import { currentSeason } from '../../services/recapSeason.ts';
 import { fetchLeaderboard } from '../../services/leaderboard.ts';
 import { flagEmoji } from '../../data/countries.ts';
 import type { LeaderboardEntry, LeaderboardResponse, RankPlacement, RankResponse } from '../../types/index.ts';
@@ -183,9 +184,11 @@ export const YourRank: React.FC<YourRankProps> = ({ onRecap, onShowCountry }) =>
               <a href={res.user.htmlUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 px-2.5 min-h-[34px] text-xs font-semibold rounded-lg border border-black/10 dark:border-white/15 text-neutral-800 dark:text-neutral-200 hover:bg-black/5 dark:hover:bg-white/10">
                 Profile <ExternalLink className="w-3 h-3" />
               </a>
-              <button type="button" onClick={() => onRecap(res.user!.login)} className="inline-flex items-center gap-1 px-2.5 min-h-[34px] text-xs font-semibold rounded-lg border border-black/10 dark:border-white/15 text-neutral-800 dark:text-neutral-200 hover:bg-black/5 dark:hover:bg-white/10">
-                <Clapperboard className="w-3 h-3" /> Recap
-              </button>
+              {currentSeason() && (
+                <button type="button" onClick={() => onRecap(res.user!.login)} className="inline-flex items-center gap-1 px-2.5 min-h-[34px] text-xs font-semibold rounded-lg border border-black/10 dark:border-white/15 text-neutral-800 dark:text-neutral-200 hover:bg-black/5 dark:hover:bg-white/10">
+                  <Clapperboard className="w-3 h-3" /> Recap
+                </button>
+              )}
             </div>
           </div>
 
