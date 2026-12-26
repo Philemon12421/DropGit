@@ -546,7 +546,7 @@ function drawLanguages(ctx: CanvasRenderingContext2D, s: RecapStats, p: Pal, t: 
     text(ctx, `was your #1 language in ${s.year}`, 80, 505, { size: 40, weight: 700, color: p.muted });
   });
 
-  const max = s.languages[0].count;
+  const max = Math.max(s.languages[0].share, 1);
   const cols = [PINK, BLUE, VIOLET, ORANGE, NAVY];
   s.languages.forEach((l, i) => {
     const y = 600 + i * 120;
@@ -558,12 +558,12 @@ function drawLanguages(ctx: CanvasRenderingContext2D, s: RecapStats, p: Pal, t: 
       ctx.fill();
       text(ctx, `${i + 1}`, 108, y + 48, { size: 34, weight: 800, color: WHITE, align: 'center' });
       text(ctx, l.language, 160, y + 36, { size: 38, weight: 800 , color: NAVY });
-      text(ctx, `${l.count} ${l.count === 1 ? 'repo' : 'repos'}`, 1000, y + 36, { size: 28, weight: 700, color: p.muted, align: 'right' });
+      text(ctx, l.share < 1 ? '<1%' : `${l.share}%`, 1000, y + 36, { size: 28, weight: 700, color: p.muted, align: 'right' });
       rr(ctx, 160, y + 56, 840, 24, 12);
       ctx.fillStyle = 'rgba(13,16,51,0.12)';
       ctx.fill();
       const grow = stage(t, 0.2 + i * 0.07, 0.5);
-      rr(ctx, 160, y + 56, Math.max(24, (840 * l.count * grow) / max), 24, 12);
+      rr(ctx, 160, y + 56, Math.max(24, (840 * l.share * grow) / max), 24, 12);
       ctx.fillStyle = c;
       ctx.fill();
     }, 18);
