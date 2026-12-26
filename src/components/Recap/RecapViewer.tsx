@@ -1,9 +1,10 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ChevronLeft, ChevronRight, Download, Share2, Link2, Check, Archive, RotateCcw, Volume2, VolumeX } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Download, Share2, Link2, Check, Archive, RotateCcw, Volume2, VolumeX, Film } from 'lucide-react';
 import type { RecapStats } from '../../types/index.ts';
 import {
   SLIDE_H, SLIDE_W, buildSlides, drawSlide, loadAvatar, milestoneFor, slideToBlob,
 } from '../../services/recapSlides.ts';
+import { canRecordVideo, recordRecapVideo } from '../../services/recapVideo.ts';
 import { recapSound } from '../../services/recapSound.ts';
 
 interface RecapViewerProps {
@@ -31,7 +32,8 @@ export const RecapViewer: React.FC<RecapViewerProps> = ({ stats, onReset, onCele
   const [index, setIndex] = useState(0);
   const [avatar, setAvatar] = useState<HTMLImageElement | null>(null);
   const [fontTick, setFontTick] = useState(0);
-  const [busy, setBusy] = useState<null | 'one' | 'all' | 'share'>(null);
+  const [busy, setBusy] = useState<null | 'one' | 'all' | 'share' | 'video'>(null);
+  const [videoPct, setVideoPct] = useState(0);
   const [toast, setToast] = useState<string | null>(null);
   const [soundOn, setSoundOn] = useState<boolean>(() => recapSound.isEnabled());
   const [pillKey, setPillKey] = useState(0);
@@ -175,6 +177,20 @@ export const RecapViewer: React.FC<RecapViewerProps> = ({ stats, onReset, onCele
       saveBlob(await zip.generateAsync({ type: 'blob' }), `${filePrefix}.zip`);
     } catch {
       flash('Could not build the ZIP');
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const downloadVideo = async () => {
+    setBusy('video');
+    setVideoPct(0);
+    try {
+      const { blob, ext } = await recordRecapVideo(slides, stats, avatar, (f) => setVideoPct(Math.round(f * 100)));
+      saveBlob(blob, `${filePrefix}.${ext}`);
+      flash('Video saved');
+    } catch {
+      flash('Your browser could not record the video');
     } finally {
       setBusy(null);
     }
@@ -343,6 +359,17 @@ export const RecapViewer: React.FC<RecapViewerProps> = ({ stats, onReset, onCele
           <Archive className="w-4 h-4" />
           <span>{busy === 'all' ? 'Building ZIP…' : `Save all ${slides.length}`}</span>
         </button>
+        {canRecordVideo() && (
+          <button
+            type="button"
+            onClick={downloadVideo}
+            disabled={busy !== null}
+            className="inline-flex items-center justify-center gap-2 px-4 min-h-[46px] text-sm font-medium border border-neutral-300 dark:border-neutral-700 hover:bg-black/5 dark:hover:bg-white/5 disabled:opacity-60 rounded-xl text-neutral-800 dark:text-neutral-200 transition-colors"
+          >
+            <Film className="w-4 h-4" />
+            <span>{busy === 'video' ? `Recording ${videoPct}%` : 'Save as video'}</span>
+          </button>
+        )}
         <button
           type="button"
           onClick={copyLink}
@@ -368,6 +395,12 @@ export const RecapViewer: React.FC<RecapViewerProps> = ({ stats, onReset, onCele
           <span>New recap</span>
         </button>
       </div>
+
+      {busy === 'video' && (
+        <p className="mt-3 text-center text-xs text-neutral-500 dark:text-neutral-400">
+          Recording your recap in real time. Keep this tab open until it finishes.
+        </p>
+      )}
 
       <div aria-live="polite" className="h-8 mt-3 text-center">
         {toast && (
