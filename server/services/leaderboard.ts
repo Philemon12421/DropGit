@@ -1,22 +1,23 @@
 import { COUNTRIES, findCountry, tldFor, type Country } from '../../src/data/countries.ts';
 import type { LeaderboardEntry, LeaderboardResponse } from '../../src/types/index.ts';
 
-// Top-50 committers per country / worldwide.
+// Top 100 contributors per country / worldwide.
 //
 // Criteria (as specified for DropGit):
 //   • at least MIN_FOLLOWERS followers
-//   • GitHub account at least MIN_ACCOUNT_AGE_YEARS years old
+//   • ranked by the total on the profile's contribution graph ("N contributions in the last year")
 // Ranking: public commit contributions inside each window (last ~6 months, last ~12 months),
 // taken from GitHub's GraphQL `contributionsCollection`. This needs a token (GITHUB_TOKEN).
 //
 // Candidate pool: GitHub user search sorted by followers (so "popular" accounts), several pages
 // deep, then re-ranked by commits. Results are cached in memory (and by the CDN via headers).
 
-export const MIN_FOLLOWERS = 0; // no follower requirement
+export const MIN_FOLLOWERS = 15;
 export const MIN_ACCOUNT_AGE_YEARS = 0; // no account-age requirement
 export const LIST_SIZE = 100;
-// The only entry requirement: enough public commits in the window. Below it you are not listed.
-export const MIN_YEAR_COMMITS = 3000;
+// No contribution bar: anyone with the followers above can make the top 100.
+export const MIN_YEAR_COMMITS = 1;
+const HALF_LOOKUP_LIMIT = 400; // how many of the yearly leaders also get a 6-month count
 // Anti-automation caps per window (the same limits committers.top uses for its Commits tab):
 // accounts above them are left off that list.
 export const MAX_COMMITS_PER_YEAR = 10000; // same ceiling committers.top uses for contributions
@@ -28,7 +29,7 @@ const POOL_TARGET = 4000; // profiles scanned; commit counts are then fetched fo
 const BAND_MAX_PAGES = 10; // 10 x 100 = GitHub search's 1000-result ceiling per query
 // Follower bands, richest first. GitHub search pages are sequential, so splitting the pool
 // into bands lets several bands load at once.
-const FOLLOWER_BANDS = ['>=2000', '1000..1999', '500..999', '250..499', '150..249', '100..149', '75..99', '50..74', '40..49', '30..39', '24..29', '20..23', '15..19', '10..14', '7..9', '4..6', '2..3', '1', '0'];
+const FOLLOWER_BANDS = ['>=2000', '1000..1999', '500..999', '250..499', '150..249', '100..149', '75..99', '50..74', '40..49', '30..39', '24..29', '20..23', '15..19'];
 const COMPUTE_BUDGET_MS = 45_000; // stay inside the serverless time limit and return what we have
 // GitHub's GraphQL API answers 502 when one request asks for commit history of too many users,
 // so we ask for small pages, retry, and shrink the page on failure.
@@ -439,7 +440,10 @@ async function compute(
   const yearMap = await fetchCommits(local.map((c) => c.login), windows.yearFrom, windows.to, token, fetchFn, ctl.deadline);
   local.forEach((c) => { c.year = yearMap.get(c.login.toLowerCase()) ?? 0; });
   // Phase 3: the 6-month counts, only for people who already reached the yearly bar
-  const qualified = local.filter((c) => c.year >= MIN_YEAR_COMMITS);
+  const qualified = local
+    .filter((c) => c.year >= MIN_YEAR_COMMITS && c.year <= MAX_COMMITS_PER_YEAR)
+    .sort((a, b) => b.year - a.year)
+    .slice(0, HALF_LOOKUP_LIMIT);
   const halfMap = await fetchCommits(qualified.map((c) => c.login), windows.halfFrom, windows.to, token, fetchFn, Date.now() + 15_000);
   qualified.forEach((c) => { c.half = halfMap.get(c.login.toLowerCase()) ?? 0; });
 
@@ -538,7 +542,7 @@ export function checkUser(scopeRaw: string, loginRaw: string) {
     followers: c.followers,
     yearCommits: c.year,
     halfCommits: c.half,
-    reason: c.year >= MIN_YEAR_COMMITS ? 'Qualifies (3,000+ contributions in 12 months).' : `Only ${c.year} contributions in the last 12 months (needs ${MIN_YEAR_COMMITS}).`,
+    reason: c.year >= MIN_YEAR_COMMITS ? `${c.year} contributions in the last 12 months.` : 'No contributions in the last 12 months.',
   };
 }
 
@@ -621,7 +625,7 @@ export async function getUserRank(
   // Country: the one the visitor picked, otherwise detected from the profile
   const picked = scopeRaw && scopeRaw !== 'auto' && scopeRaw.toLowerCase() !== 'world' ? findCountry(scopeRaw.toUpperCase()) : undefined;
   const country = picked ?? COUNTRIES.find((c) => belongsToCountry(cand, c));
-  const eligible = cand.year >= MIN_YEAR_COMMITS && cand.year <= MAX_COMMITS_PER_YEAR;
+  const eligible = cand.followers >= MIN_FOLLOWERS && cand.year >= MIN_YEAR_COMMITS && cand.year <= MAX_COMMITS_PER_YEAR;
 
   // Placement against the lists is done in the browser from the (cached) leaderboard responses:
   // building a country list can take most of a minute, which must not hold this quick lookup back.
@@ -631,14 +635,16 @@ export async function getUserRank(
     success: true as const,
     user: { login: cand.login, name: cand.name, avatarUrl: cand.avatarUrl, htmlUrl: cand.htmlUrl, location: cand.location ?? null, followers: cand.followers },
     country: country ? { code: country.code, name: country.name, detected: !picked } : null,
-    bar: MIN_YEAR_COMMITS,
+    minFollowers: MIN_FOLLOWERS,
     maxCommits: MAX_COMMITS_PER_YEAR,
     eligible,
     reason: eligible
       ? null
       : cand.year > MAX_COMMITS_PER_YEAR
         ? 'Your contribution volume looks automated (over 10,000 a year), so it is left out of the lists.'
-        : `You need ${MIN_YEAR_COMMITS - cand.year} more contributions in the last 12 months to be listed.`,
+        : cand.followers < MIN_FOLLOWERS
+          ? `You need ${MIN_FOLLOWERS - cand.followers} more followers to be listed.`
+          : 'You need at least one contribution in the last 12 months to be listed.',
     year: mk('year'),
     half: mk('half'),
     generatedAt: new Date(nowMs).toISOString(),
