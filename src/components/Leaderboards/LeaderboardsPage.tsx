@@ -112,15 +112,15 @@ export const LeaderboardsPage: React.FC<LeaderboardsPageProps> = ({ activeTab, o
             Leaderboards · {COUNTRIES.length} countries + worldwide
           </div>
           <h2 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-neutral-900 dark:text-white mb-4">
-            Top GitHub Committers
+            Top GitHub Contributors
           </h2>
           <p className="text-sm sm:text-base text-neutral-600 dark:text-neutral-300 leading-relaxed text-balance">
             The most active popular developers, by contributions. Pick a country, or scroll for the worldwide list.
           </p>
           <div className="mt-4 flex items-center justify-center gap-2 flex-wrap text-[11px] font-semibold text-neutral-600 dark:text-neutral-300">
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-black/5 dark:bg-white/10"><ShieldCheck className="w-3.5 h-3.5" /> 3,000+ contributions / year</span>
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-black/5 dark:bg-white/10"><CalendarClock className="w-3.5 h-3.5" /> Any account age, any followers</span>
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-black/5 dark:bg-white/10"><GitCommitHorizontal className="w-3.5 h-3.5" /> Public contributions</span>
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-black/5 dark:bg-white/10"><ShieldCheck className="w-3.5 h-3.5" /> 15+ followers</span>
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-black/5 dark:bg-white/10"><CalendarClock className="w-3.5 h-3.5" /> Top 100 by yearly contributions</span>
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-black/5 dark:bg-white/10"><GitCommitHorizontal className="w-3.5 h-3.5" /> Same total as your profile graph</span>
           </div>
         </div>
 
@@ -180,8 +180,8 @@ export const LeaderboardsPage: React.FC<LeaderboardsPageProps> = ({ activeTab, o
         </div>
 
         <p className="mt-10 text-center text-xs text-neutral-500 dark:text-neutral-400 max-w-2xl mx-auto leading-relaxed">
-          GitHub has no country field, so people are placed by their profile location (including cities and regions), a local website or e-mail domain (like .com.gh), or a country named in their bio or company. Accounts with none of these can't be placed. To be listed you need 3,000+ contributions in the last 12 months (the same total shown on a GitHub profile) (the 6-month list ranks the same people). Like committers.top, each list is built from the most-followed accounts of a place, so very small accounts in big countries can be missed. Automation-like volumes (over 10,000) and profiles that list many countries are left out.
-          Commit counts are public contributions from GitHub; lists refresh every few hours.
+          GitHub has no country field, so people are placed by their profile location (including cities and regions), a local website or e-mail domain (like .com.gh), or a country named in their bio or company. Accounts with none of these can't be placed. To be listed you need at least 15 followers. Ranking uses the total on your GitHub contribution graph for the last 12 months, which includes commits, pull requests, issues and reviews, plus private activity if you choose to show it. Like committers.top, each list is built from the most-followed accounts of a place, so very small accounts in big countries can be missed. Automation-like volumes (over 10,000) and profiles that list many countries are left out.
+          Lists refresh every few hours.
         </p>
       </div>
     </section>
