@@ -2,6 +2,7 @@ import React, { useRef, useState } from 'react';
 import { Volume2, VolumeX, Upload } from 'lucide-react';
 import { recapSound } from '../../services/recapSound.ts';
 import { TRACKS, type TrackId } from '../../services/recapMusic.ts';
+import { TrackMenu } from './TrackMenu.tsx';
 
 interface SoundControlsProps {
   settings: typeof recapSound.settings;
@@ -42,15 +43,12 @@ export const SoundControls: React.FC<SoundControlsProps> = ({ settings, onChange
         {settings.enabled ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4" />}
         <span>{settings.enabled ? 'Sound on' : 'Sound off'}</span>
       </button>
-      <select
-        aria-label="Music"
+      <TrackMenu<TrackId>
         value={settings.track}
-        onChange={(e) => set({ track: e.target.value as TrackId, enabled: true })}
-        className={`${field} px-3 bg-transparent max-w-full`}
-      >
-        {TRACKS.map((t) => <option key={t.id} value={t.id} className="text-black">{t.label}</option>)}
-        {recapSound.customName && <option value="custom" className="text-black">🎵 {recapSound.customName}</option>}
-      </select>
+        options={recapSound.customName ? [...TRACKS, { id: 'custom', label: `🎵 ${recapSound.customName}` }] : TRACKS}
+        onChange={(track) => set({ track, enabled: true })}
+        className={field}
+      />
       <button type="button" onClick={() => fileRef.current?.click()} className={`${field} inline-flex items-center gap-2 px-3`}>
         <Upload className="w-4 h-4" />
         <span>{loading ? 'Loading…' : 'Use my own song'}</span>
