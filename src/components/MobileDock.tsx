@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { BookOpen, Info } from 'lucide-react';
-import { TOOLS } from './ToolTabs.tsx';
+import { visibleTools } from './ToolTabs.tsx';
 import type { AppTab } from '../types/index.ts';
 
 interface MobileDockProps {
@@ -58,7 +58,7 @@ export const MobileDock: React.FC<MobileDockProps> = ({ activeTab, onChangeTab }
           className="flex overflow-x-auto snap-x snap-mandatory overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
           style={{ WebkitMaskImage: fade, maskImage: fade }}
         >
-          {TOOLS.map(({ id, label, short, Icon, isNew }) => {
+          {visibleTools(activeTab).map(({ id, label, short, Icon, isNew }) => {
             const active = activeTab === id;
             return (
               <button
