@@ -17,7 +17,7 @@ export interface Occasion {
 }
 
 /** Western Easter Sunday (anonymous Gregorian algorithm). */
-function easter(year: number): Date {
+export function easter(year: number): Date {
   const a = year % 19, b = Math.floor(year / 100), c = year % 100;
   const h = (19 * a + b - Math.floor(b / 4) - Math.floor((b - Math.floor((b + 8) / 25) + 1) / 3) + 15) % 30;
   const l = (32 + 2 * (b % 4) + 2 * Math.floor(c / 4) - h - (c % 4)) % 7;
