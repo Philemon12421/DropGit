@@ -1,4 +1,5 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
+import { recapSound } from '../../services/recapSound.ts';
 import { PartyPopper, Play } from 'lucide-react';
 import type { RecapStats } from '../../types/index.ts';
 
@@ -8,8 +9,9 @@ interface HoorayPopupProps {
 }
 
 export const HoorayPopup: React.FC<HoorayPopupProps> = ({ stats, onStart }) => {
+  const [soundOn, setSoundOn] = useState(() => recapSound.isEnabled());
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => (e.key === 'Escape' || e.key === 'Enter') && onStart();
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onStart();
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [onStart]);
@@ -55,6 +57,13 @@ export const HoorayPopup: React.FC<HoorayPopupProps> = ({ stats, onStart }) => {
           >
             <Play className="w-4 h-4" />
             <span>Start my recap</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => { recapSound.update({ enabled: !soundOn }); setSoundOn(!soundOn); }}
+            className="mt-3 text-xs font-semibold underline underline-offset-2 text-neutral-500 dark:text-neutral-400"
+          >
+            {soundOn ? 'Turn sound off' : 'Turn sound on'}
           </button>
         </div>
       </div>
