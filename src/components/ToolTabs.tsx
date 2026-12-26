@@ -1,6 +1,7 @@
 import React from 'react';
 import { ArrowDownToLine, User, Clapperboard, Trophy, Link2 } from 'lucide-react';
 import type { AppTab } from '../types/index.ts';
+import { currentSeason } from '../services/recapSeason.ts';
 
 export const TOOLS: { id: AppTab; label: string; short: string; Icon: React.ComponentType<{ className?: string }>; isNew?: boolean }[] = [
   { id: 'downloader', label: 'Universal Downloader', short: 'Download', Icon: ArrowDownToLine },
@@ -9,6 +10,10 @@ export const TOOLS: { id: AppTab; label: string; short: string; Icon: React.Comp
   { id: 'leaderboards', label: 'Leaderboards', short: 'Top', Icon: Trophy, isNew: true },
   { id: 'link-preview', label: 'Link Preview', short: 'Preview', Icon: Link2, isNew: true },
 ];
+
+/** Recap is listed only in season, or while someone is on it (for example from a shared link). */
+export const visibleTools = (activeTab: AppTab) =>
+  TOOLS.filter((t) => t.id !== 'recap' || activeTab === 'recap' || currentSeason() !== null);
 
 interface ToolTabsProps {
   activeTab: AppTab;
@@ -24,9 +29,9 @@ export const ToolTabs: React.FC<ToolTabsProps> = ({ activeTab, onChangeTab }) =>
     <div
       role="tablist"
       aria-label="DropGit tools"
-      className="grid grid-cols-5 gap-1 w-full sm:w-auto sm:flex sm:items-center p-1 sm:p-1.5 rounded-2xl bg-black/5 dark:bg-white/10 border border-black/10 dark:border-white/15 backdrop-blur-md shadow-sm"
+      className="grid grid-flow-col auto-cols-fr gap-1 w-full sm:w-auto sm:flex sm:items-center p-1 sm:p-1.5 rounded-2xl bg-black/5 dark:bg-white/10 border border-black/10 dark:border-white/15 backdrop-blur-md shadow-sm"
     >
-      {TOOLS.map(({ id, label, short, Icon, isNew }) => (
+      {visibleTools(activeTab).map(({ id, label, short, Icon, isNew }) => (
         <button
           key={id}
           type="button"
