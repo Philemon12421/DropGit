@@ -1,4 +1,5 @@
 import type { RecapStats } from '../types/index.ts';
+import { PALETTE, drawGreeting, occasionFor, type Occasion } from './recapGreeting.ts';
 import { MONTH_NAMES, WEEKDAY_NAMES, formatDayLong } from './recapStats.ts';
 
 // Slides are drawn straight onto a <canvas>. The same function paints the on-screen preview and the
@@ -43,6 +44,7 @@ const PALS: Record<SlideKind, Pal> = {
   languages: { bg: YELLOW, blob: '#f5c800', ink: NAVY, muted: LIGHT_MUTED, accent: PINK, deco: [PINK, BLUE, NAVY, VIOLET], dark: false },
   repos: { bg: ORANGE, blob: '#f56a2b', ink: WHITE, muted: 'rgba(255,255,255,0.88)', accent: YELLOW, deco: [YELLOW, NAVY, WHITE, PINK], dark: true },
   activity: { bg: MINT, blob: '#12d1a3', ink: NAVY, muted: LIGHT_MUTED, accent: VIOLET, deco: [NAVY, PINK, VIOLET, YELLOW], dark: false },
+  greeting: { bg: NAVY, blob: NAVY, ink: WHITE, muted: DARK_MUTED, accent: YELLOW, deco: [], dark: true }, // drawn by recapGreeting
   summary: { bg: NAVY, blob: '#171b4d', ink: WHITE, muted: DARK_MUTED, accent: LIME, deco: [PINK, BLUE, LIME, YELLOW], dark: true },
 };
 
@@ -50,16 +52,22 @@ const HEAT_LIGHT = ['rgba(255,255,255,0.10)', '#3b3f8f', '#5a62d6', '#9a8cff', L
 
 export type SlideKind =
   | 'intro' | 'total' | 'monthly' | 'streak' | 'rhythm'
-  | 'languages' | 'repos' | 'activity' | 'summary';
+  | 'languages' | 'repos' | 'activity' | 'summary' | 'greeting';
 
 export interface Slide {
   id: SlideKind;
   title: string; // short label used for alt text / thumbnails
   accent: string; // bright colour the viewer uses for its glow
   bg: [string, string];
+  animMs: number; // length of the entrance animation
+  holdMs: number; // how long a video stays on the slide afterwards
+  occasion?: Occasion; // set on the greeting slide, which keeps moving after its entrance
 }
 
-export function buildSlides(s: RecapStats): Slide[] {
+const ANIM_MS = 1300;
+const HOLD_MS = 2600;
+
+export function buildSlides(s: RecapStats, now: Date = new Date()): Slide[] {
   const kinds: [SlideKind, string][] = [['intro', 'Intro'], ['total', 'Total contributions']];
   if (s.total > 0) {
     kinds.push(['monthly', 'Busiest month']);
@@ -70,7 +78,18 @@ export function buildSlides(s: RecapStats): Slide[] {
   if (s.topRepos.length > 0 && s.topRepos.some((r) => r.stars > 0)) kinds.push(['repos', 'Top repositories']);
   if (s.commits !== undefined || s.prsOpened !== undefined) kinds.push(['activity', 'Commits & pull requests']);
   kinds.push(['summary', 'Summary']);
-  return kinds.map(([id, title]) => ({ id, title, accent: PALS[id].bg === NAVY ? LIME : PALS[id].bg, bg: [PALS[id].bg, PALS[id].blob] }));
+  const slides: Slide[] = kinds.map(([id, title]) => ({
+    id, title, accent: PALS[id].bg === NAVY ? LIME : PALS[id].bg, bg: [PALS[id].bg, PALS[id].blob],
+    animMs: ANIM_MS, holdMs: HOLD_MS,
+  }));
+  const occasion = occasionFor(now);
+  if (occasion) {
+    slides.push({
+      id: 'greeting', title: occasion.title, accent: PALETTE.hotPink, bg: [PALETTE.pink, PALETTE.violet],
+      animMs: 2600, holdMs: 3800, occasion,
+    });
+  }
+  return slides;
 }
 
 // ───────────────────────── animation helpers ─────────────────────────
@@ -697,10 +716,16 @@ export function drawSlide(
   slide: Slide,
   stats: RecapStats,
   avatar: HTMLImageElement | null,
-  t = 1
+  t = 1,
+  time = 6 // seconds since the slide appeared; the default is the frame used for saved images
 ) {
   ctx.save();
   ctx.clearRect(0, 0, SLIDE_W, SLIDE_H);
+  if (slide.occasion) {
+    drawGreeting(ctx, slide.occasion, stats, SITE_HOST, t, time);
+    ctx.restore();
+    return;
+  }
   chrome(ctx, slide, stats, t);
   const a = PALS[slide.id];
   switch (slide.id) {
