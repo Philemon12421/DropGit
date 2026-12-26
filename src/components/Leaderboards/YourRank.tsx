@@ -67,7 +67,7 @@ const Place: React.FC<{ label: React.ReactNode; p: RankPlacement; eligible: bool
           <div className="mt-1 text-lg font-extrabold text-neutral-900 dark:text-white">Not in the top {p.listSize || 100}</div>
           <p className="mt-1 text-xs text-neutral-600 dark:text-neutral-300">
             {!eligible
-              ? 'Reach the yearly bar below to be listed.'
+              ? 'See below for what is needed to be listed.'
               : p.commitsToEnter > 0
                 ? <><b className="tabular-nums">{fmt(p.commitsToEnter)}</b> more contributions to enter the list.</>
                 : 'Not listed yet.'}
@@ -127,9 +127,10 @@ export const YourRank: React.FC<YourRankProps> = ({ onRecap, onShowCountry }) =>
     setListsLoading(false);
   };
 
-  const bar = res?.bar ?? 3000;
+  const minFollowers = res?.minFollowers ?? 15;
+  const followers = res?.user?.followers ?? 0;
   const yearCommits = res?.year?.commits ?? 0;
-  const pct = Math.min(100, Math.round((yearCommits / bar) * 100));
+  const pct = Math.min(100, Math.round((followers / minFollowers) * 100));
 
   return (
     <div className="glass-panel rounded-2xl border border-black/10 dark:border-white/10 p-4 sm:p-6 mb-8 shadow-sm">
@@ -192,12 +193,12 @@ export const YourRank: React.FC<YourRankProps> = ({ onRecap, onShowCountry }) =>
             </div>
           </div>
 
-          {/* Progress to the yearly bar */}
+          {/* Progress to the follower requirement */}
           <div>
             <div className="flex items-center justify-between text-xs mb-1.5">
               <span className="font-semibold text-neutral-700 dark:text-neutral-200 inline-flex items-center gap-1">
                 {res.eligible && <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" />}
-                {fmt(yearCommits)} / {fmt(bar)} contributions in 12 months
+                {fmt(followers)} / {fmt(minFollowers)} followers · {fmt(yearCommits)} contributions in 12 months
               </span>
               <span className="tabular-nums text-neutral-500 dark:text-neutral-400">{pct}%</span>
             </div>
